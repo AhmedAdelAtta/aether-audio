@@ -1,0 +1,119 @@
+.section {
+  background-color: var(--color-porcelain);
+  color: var(--color-obsidian);
+  color-scheme: light;
+  padding-block: var(--section-spacing);
+}
+
+.heading {
+  max-width: 750px;
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+}
+
+.specifications {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-block: var(--space-16) var(--space-8);
+  padding-block: var(--space-8);
+  border-top: 1px solid #cccac4;
+  border-bottom: 1px solid #cccac4;
+}
+
+.specification {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding-inline: var(--space-8);
+  border-left: 1px solid #cccac4;
+}
+
+.specification:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.specification dt {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: #565851;
+}
+
+.specification dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(52px, 7vw, 96px);
+  font-weight: 500;
+  letter-spacing: -0.07em;
+  line-height: 1;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+.link:focus-visible {
+  outline-color: var(--color-obsidian);
+}
+
+.link svg {
+  transition: transform var(--duration-normal) var(--ease-out);
+}
+
+.link:hover svg {
+  transform: translate(3px, -3px);
+}
+
+@media (max-width: 768px) {
+  .specifications {
+    margin-top: var(--space-8);
+  }
+
+  .specification {
+    padding-inline: var(--space-4);
+  }
+
+  .specification dd {
+    font-size: clamp(36px, 7vw, 64px);
+  }
+}
+
+@media (max-width: 480px) {
+  .specifications {
+    grid-template-columns: 1fr;
+    padding: 0;
+  }
+
+  .specification,
+  .specification:first-child {
+    padding: var(--space-6) 0;
+    border-left: 0;
+    border-bottom: 1px solid #cccac4;
+  }
+
+  .specification:last-child {
+    border-bottom: 0;
+  }
+
+  .specification dd {
+    font-size: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link svg {
+    transition: none;
+  }
+}
