@@ -1,126 +1,134 @@
-import { lazy, Suspense, useState } from 'react'
+import { useRef, useState } from 'react'
+import { ArrowUpRight } from 'lucide-react'
 
-import { ArrowUpRight, Box, X } from 'lucide-react'
+import { ButtonLink } from '@/components/ui/Button/Button'
 
-import { Button, ButtonLink } from '@/components/ui/Button/Button'
+import { finishes, getProductById } from '@/data/products'
 
-import Reveal from '@/components/ui/Reveal/Reveal'
+import type { FinishId } from '@/types/product'
 
-import { finishes } from '@/data/products'
-import type { FinishId, Product } from '@/types/product'
-
-import heroImage from '@/assets/images/aether-one-hero.png'
+import obsidianImage from '@/assets/images/studio/aether-one-obsidian.png'
+import titaniumImage from '@/assets/images/studio/aether-one-titanium.png'
+import porcelainImage from '@/assets/images/studio/aether-one-porcelain.png'
+import forestImage from '@/assets/images/studio/aether-one-forest.png'
 
 import styles from './StudioPreview.module.css'
 
-const ProductViewer = lazy(() => import('@/features/configurator/components/ProductViewer'))
-
-interface StudioPreviewProps {
-  product: Product
+const previewImages: Record<FinishId, string> = {
+  obsidian: obsidianImage,
+  titanium: titaniumImage,
+  porcelain: porcelainImage,
+  forest: forestImage,
 }
 
-export default function StudioPreview({ product }: StudioPreviewProps) {
-  const [finish, setFinish] = useState<FinishId>(product.defaultFinish)
+export default function StudioPreview() {
+  const product = getProductById('aether-one')
 
-  const [previewOpen, setPreviewOpen] = useState(false)
+  const [selectedFinish, setSelectedFinish] = useState<FinishId>(
+    product?.defaultFinish ?? 'obsidian',
+  )
 
-  function selectFinish(nextFinish: FinishId) {
-    setFinish(nextFinish)
-    setPreviewOpen(true)
+  const preloadedFinishes = useRef(new Set<FinishId>())
+
+  if (!product) return null
+
+  const activeFinish = finishes[selectedFinish]
+
+  const configurationQuery = new URLSearchParams({
+    finish: selectedFinish,
+    material: product.defaultMaterial,
+  }).toString()
+
+  function preloadFinish(finishId: FinishId) {
+    if (preloadedFinishes.current.has(finishId)) {
+      return
+    }
+
+    const image = new Image()
+
+    image.src = previewImages[finishId]
+
+    preloadedFinishes.current.add(finishId)
   }
 
-  function togglePreview() {
-    if (previewOpen) {
-      setPreviewOpen(false)
-      setFinish(product.defaultFinish)
-    } else {
-      setPreviewOpen(true)
-    }
+  function selectFinish(finishId: FinishId) {
+    preloadFinish(finishId)
+    setSelectedFinish(finishId)
   }
 
   return (
-    <section className={styles.section} aria-labelledby="studio-preview-heading">
-      <div className={`container ${styles.layout}`}>
-        <div className={styles.content}>
-          <Reveal>
-            <span className={styles.eyebrow}>AETHER Studio</span>
+    <section className={styles.section}>
+      <div className="container">
+        <div className={styles.layout}>
+          {/* Configuration content */}
 
-            <h2 id="studio-preview-heading" className={styles.heading}>
-              Make it
-              <span> unmistakably yours.</span>
+          <div className={styles.content}>
+            <p className={styles.eyebrow}>AETHER Studio</p>
+
+            <h2 className={styles.heading}>
+              Make it <span>unmistakably yours.</span>
             </h2>
-          </Reveal>
 
-          <Reveal delay={0.1}>
             <p className={styles.description}>
-              Explore four signature finishes, choose your materials and experience AETHER ONE from
-              every angle.
+              Explore four distinct finishes. Choose the details that define your AETHER ONE, then
+              experience your creation from every angle.
             </p>
-          </Reveal>
 
-          <Reveal delay={0.15}>
-            <fieldset className={styles.fieldset}>
-              <legend>Finish — {finishes[finish].name}</legend>
+            <div className={styles.configuration}>
+              <p className={styles.finishLabel} aria-live="polite">
+                Finish — {activeFinish.name}
+              </p>
 
-              <div className={styles.finishes}>
-                {product.finishes.map((finishId) => (
-                  <button
-                    key={finishId}
-                    type="button"
-                    className={styles.finish}
-                    aria-label={finishes[finishId].name}
-                    aria-pressed={finishId === finish}
-                    onClick={() => selectFinish(finishId)}
-                  >
-                    <span
-                      style={{
-                        backgroundColor: finishes[finishId].hex,
-                      }}
-                    />
-                  </button>
-                ))}
+              <div className={styles.swatches} role="group" aria-label="Preview AETHER ONE finish">
+                {product.finishes.map((finishId) => {
+                  const finish = finishes[finishId]
+
+                  const isSelected = selectedFinish === finishId
+
+                  return (
+                    <button
+                      key={finishId}
+                      type="button"
+                      className={[styles.swatch, isSelected ? styles.selectedSwatch : ''].join(' ')}
+                      aria-label={`Preview ${finish.name} finish`}
+                      aria-pressed={isSelected}
+                      title={finish.name}
+                      onPointerEnter={() => preloadFinish(finishId)}
+                      onFocus={() => preloadFinish(finishId)}
+                      onClick={() => selectFinish(finishId)}
+                    >
+                      <span
+                        className={styles.swatchColor}
+                        style={{
+                          backgroundColor: finish.hex,
+                        }}
+                      />
+                    </button>
+                  )
+                })}
               </div>
-            </fieldset>
-          </Reveal>
+            </div>
 
-          <Reveal className={styles.actions} delay={0.2}>
-            <ButtonLink to={`/studio?finish=${finish}`} size="large">
-              Enter AETHER Studio
-              <ArrowUpRight size={18} aria-hidden="true" />
-            </ButtonLink>
+            <div className={styles.actions}>
+              <ButtonLink to={`/studio?${configurationQuery}`} variant="primary">
+                Enter AETHER Studio
+                <ArrowUpRight size={18} />
+              </ButtonLink>
+            </div>
+          </div>
 
-            <Button variant="ghost" onClick={togglePreview} aria-expanded={previewOpen}>
-              {previewOpen ? (
-                <X size={17} aria-hidden="true" />
-              ) : (
-                <Box size={17} aria-hidden="true" />
-              )}
+          {/* Live finish photograph */}
 
-              {previewOpen ? 'Close preview' : 'Try 3D preview'}
-            </Button>
-          </Reveal>
-        </div>
-
-        <div className={styles.previewShell}>
-          {previewOpen ? (
-            <Suspense
-              fallback={
-                <div className={styles.loading} role="status">
-                  Loading 3D preview...
-                </div>
-              }
-            >
-              <ProductViewer finish={finish} material={product.defaultMaterial} />
-            </Suspense>
-          ) : (
+          <div className={styles.preview}>
             <img
+              key={selectedFinish}
+              src={previewImages[selectedFinish]}
+              alt={`AETHER ONE headphones in ${activeFinish.name}, photographed against a dark studio background`}
               className={styles.previewImage}
-              src={heroImage}
-              alt="AETHER ONE in Obsidian"
               loading="lazy"
               decoding="async"
             />
-          )}
+          </div>
         </div>
       </div>
     </section>

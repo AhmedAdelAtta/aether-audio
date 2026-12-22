@@ -19,7 +19,7 @@ export default function HomePage() {
       <PerformanceStrip product={flagship} />
       <ProductStory />
       <ListeningExperience />
-      <StudioPreview product={flagship} />
+      <StudioPreview />
       <CollectionPreview />
       <ClosingSection />
     </>

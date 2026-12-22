@@ -10,7 +10,7 @@ import type { FinishId, MaterialId } from '@/types/product'
 
 import heroImage from '@/assets/images/aether-one-hero.png'
 
-import HeadphoneModel from './HeadphoneModel'
+import PremiumHeadphoneModel from '@/components/studio/PremiumHeadphoneModel'
 import SceneCamera, { type CameraRequest, type CameraView } from './SceneCamera'
 
 import styles from './ProductViewer.module.css'
@@ -106,12 +106,7 @@ export default function ProductViewer({
             />
           </Environment>
 
-          <HeadphoneModel
-            finish={finish}
-            material={material}
-            exploded={exploded}
-            reducedMotion={reducedMotion}
-          />
+          <PremiumHeadphoneModel finish={finish} material={material} exploded={exploded} />
 
           <ContactShadows
             position={[0, -1.2, 0]}

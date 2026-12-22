@@ -20,7 +20,7 @@ const chapters = [
       'Satin-finished metal, carefully machined surfaces and soft memory-foam cushions. Designed to feel as refined as they sound.',
     image: detailImage,
     alt: 'Detailed view of the AETHER ONE metal housing and leather cushion',
-    link: '/technology',
+    link: '/technology#engineering',
     linkLabel: 'Discover our engineering',
   },
   {

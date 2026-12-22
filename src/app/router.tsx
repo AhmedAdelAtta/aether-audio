@@ -1,16 +1,19 @@
 import { Route, Routes } from 'react-router'
 
 import AppLayout from '@/components/layout/AppLayout/AppLayout'
-import BagPage from '@/pages/BagPage'
+import BagPage from '@/pages/BagPage/BagPage'
 import CollectionPage from '@/pages/CollectionPage/CollectionPage'
 import HomePage from '@/pages/HomePage'
 import NotFoundPage from '@/pages/NotFoundPage'
-import PlaceholderPage from '@/pages/PlaceholderPage'
 import ProductPage from '@/pages/ProductPage/ProductPage'
 import { lazy, Suspense } from 'react'
 
 const StudioPage = lazy(() => import('@/pages/StudioPage/StudioPage'))
 const ComparePage = lazy(() => import('@/pages/ComparePage/ComparePage'))
+const TechnologyPage = lazy(() => import('@/pages/TechnologyPage/TechnologyPage'))
+import CheckoutPage from '@/pages/CheckoutPage/CheckoutPage'
+
+import OrderConfirmationPage from '@/pages/OrderConfirmationPage/OrderConfirmationPage'
 
 export default function AppRoutes() {
   return (
@@ -37,13 +40,15 @@ export default function AppRoutes() {
           }
         />
 
-        <Route path="technology" element={<PlaceholderPage title="Engineered for clarity." />} />
+        <Route path="technology" element={<TechnologyPage />} />
 
         <Route path="compare" element={<ComparePage />} />
 
         <Route path="bag" element={<BagPage />} />
 
-        <Route path="checkout" element={<PlaceholderPage title="Checkout." />} />
+        <Route path="checkout" element={<CheckoutPage />} />
+
+        <Route path="order-confirmation/:reference" element={<OrderConfirmationPage />} />
 
         <Route path="*" element={<NotFoundPage />} />
       </Route>

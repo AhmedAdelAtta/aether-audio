@@ -1,67 +1,66 @@
 import type { ProductId } from '@/types/product'
 
-import aetherOne from '@/assets/images/aether-one-packshot.png'
-import aetherPro from '@/assets/images/aether-pro-packshot.png'
-import aetherAir from '@/assets/images/aether-air-packshot.png'
-import aetherOneDetail from '@/assets/images/aether-one-detail.png'
-import aetherOneLifestyle from '@/assets/images/aether-one-lifestyle.png'
+import { getProductFinishMedia } from '@/data/productFinishMedia'
 
-export const productMedia: Record<ProductId, { src: string; alt: string }> = {
-  'aether-one': {
-    src: aetherOne,
-    alt: 'AETHER ONE wireless over-ear headphones',
-  },
-  'aether-pro': {
-    src: aetherPro,
-    alt: 'AETHER PRO wired studio headphones',
-  },
-  'aether-air': {
-    src: aetherAir,
-    alt: 'AETHER AIR wireless earbuds and charging case',
-  },
-}
+// AETHER ONE
+import oneDetailImage from '@/assets/images/aether-one-detail.png'
+import oneLifestyleImage from '@/assets/images/aether-one-lifestyle.png'
 
-export interface ProductGalleryImage {
-  id: string
+// AETHER PRO
+import proDetailImage from '@/assets/images/aether-pro-detail.png'
+import proLifestyleImage from '@/assets/images/aether-pro-lifestyle.png'
+
+// AETHER AIR
+import airDetailImage from '@/assets/images/aether-air-detail.png'
+import airLifestyleImage from '@/assets/images/aether-air-lifestyle.png'
+
+export interface ProductMedia {
   src: string
   alt: string
-  label: string
 }
 
-export const productGalleries: Record<ProductId, ProductGalleryImage[]> = {
+export const productMedia: Record<ProductId, ProductMedia> = {
+  'aether-one': getProductFinishMedia('aether-one', 'obsidian'),
+
+  'aether-pro': getProductFinishMedia('aether-pro', 'obsidian'),
+
+  'aether-air': getProductFinishMedia('aether-air', 'obsidian'),
+}
+
+export const productGalleries: Record<ProductId, ProductMedia[]> = {
   'aether-one': [
+    productMedia['aether-one'],
     {
-      id: 'product',
-      ...productMedia['aether-one'],
-      label: 'Product view',
+      src: oneDetailImage,
+      alt: 'Close-up of the AETHER ONE machined metal housing and leather cushion in Obsidian',
     },
     {
-      id: 'detail',
-      src: aetherOneDetail,
-      alt: 'Close-up of AETHER ONE materials and ear cushions',
-      label: 'Craftsmanship',
-    },
-    {
-      id: 'lifestyle',
-      src: aetherOneLifestyle,
-      alt: 'A listener wearing AETHER ONE headphones',
-      label: 'Lifestyle',
+      src: oneLifestyleImage,
+      alt: 'Listener wearing AETHER ONE Obsidian headphones in a modern interior',
     },
   ],
 
   'aether-pro': [
+    productMedia['aether-pro'],
     {
-      id: 'product',
-      ...productMedia['aether-pro'],
-      label: 'Product view',
+      src: proDetailImage,
+      alt: 'Close-up of the AETHER PRO open-back grille and machined metal housing in Obsidian',
+    },
+    {
+      src: proLifestyleImage,
+      alt: 'Sound engineer wearing AETHER PRO Obsidian headphones in a recording studio',
     },
   ],
 
   'aether-air': [
+    productMedia['aether-air'],
     {
-      id: 'product',
-      ...productMedia['aether-air'],
-      label: 'Product view',
+      src: airDetailImage,
+      alt: 'Close-up of the AETHER AIR Obsidian earbud housing and charging case',
+    },
+    {
+      src: airLifestyleImage,
+      alt: 'Listener wearing an AETHER AIR Obsidian wireless earbud',
     },
   ],
 }
