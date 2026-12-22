@@ -10,6 +10,7 @@ import ProductPage from '@/pages/ProductPage/ProductPage'
 import { lazy, Suspense } from 'react'
 
 const StudioPage = lazy(() => import('@/pages/StudioPage/StudioPage'))
+const ComparePage = lazy(() => import('@/pages/ComparePage/ComparePage'))
 
 export default function AppRoutes() {
   return (
@@ -38,7 +39,7 @@ export default function AppRoutes() {
 
         <Route path="technology" element={<PlaceholderPage title="Engineered for clarity." />} />
 
-        <Route path="compare" element={<PlaceholderPage title="Find your AETHER." />} />
+        <Route path="compare" element={<ComparePage />} />
 
         <Route path="bag" element={<BagPage />} />
 
