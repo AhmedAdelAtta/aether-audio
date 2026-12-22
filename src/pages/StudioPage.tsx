@@ -7,16 +7,35 @@ import { formatPrice } from '@/lib/format'
 import type { FinishId, MaterialId } from '@/types/product'
 
 import styles from './StudioPage.module.css'
+import { useSearchParams } from 'react-router'
 
 export default function StudioPage() {
-  const [finish, setFinish] = useState<FinishId>('obsidian')
   const [material, setMaterial] = useState<MaterialId>('aluminium')
   const [autoRotate, setAutoRotate] = useState(false)
   const [exploded, setExploded] = useState(false)
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const product = getProductById('aether-one')
 
   if (!product) return null
+
+  const requestedFinish = searchParams.get('finish')
+
+  const finish =
+    product.finishes.find((finishId) => finishId === requestedFinish) ?? product.defaultFinish
+
+  function setFinish(nextFinish: FinishId) {
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+
+        next.set('finish', nextFinish)
+
+        return next
+      },
+      { replace: true },
+    )
+  }
 
   const totalPrice = product.price + materials[material].priceAdjustment
 

@@ -1,0 +1,38 @@
+.section {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(100px, 15vw, 220px) 24px;
+  background:
+    radial-gradient(ellipse at 50% 100%, rgb(196 245 82 / 7%), transparent 65%),
+    var(--color-obsidian);
+  color: var(--color-porcelain);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 1000px;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.content h2 {
+  margin: 0;
+  font-size: clamp(3.25rem, 8vw, 8rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+
+.content h2 span {
+  color: var(--color-signal);
+}
+
+.content p {
+  max-width: 440px;
+  margin: 32px 0;
+  color: var(--color-titanium);
+  font-size: 1rem;
+  line-height: 1.7;
+}
