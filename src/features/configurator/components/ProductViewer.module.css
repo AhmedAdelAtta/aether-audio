@@ -5,7 +5,7 @@
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background-color: #18191b;
+  background-color: #222326;
 }
 
 .viewer canvas {
@@ -49,5 +49,46 @@
 
   .instructions {
     bottom: var(--space-4);
+  }
+}
+
+.cameraToolbar {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: var(--radius-md);
+  background: rgb(16 16 16 / 85%);
+}
+
+.cameraToolbar button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-titanium);
+  font-size: var(--text-xs);
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast);
+}
+
+.cameraToolbar button:hover {
+  background-color: var(--color-graphite);
+  color: var(--color-accent);
+}
+
+@media (max-width: 480px) {
+  .cameraToolbar {
+    top: var(--space-3);
+    right: var(--space-3);
   }
 }

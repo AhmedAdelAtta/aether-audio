@@ -1,100 +1,114 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { RoundedBox } from '@react-three/drei'
-import type { ExtrudeGeometryOptions } from 'three'
+
+import type { ExtrudeGeometryOptions, Texture } from 'three'
 
 import { finishes } from '@/data/products'
 import type { FinishId, MaterialId } from '@/types/product'
 
-import { createArcShape, createCushionShape } from '../utils/geometry'
+import { createArcShape, createCushionShape, createEarcupShape } from '../utils/geometry'
+
+import { createMaterialTexture } from '../utils/textures'
+
+import AnimatedSurface from './AnimatedSurface'
+import ExplodablePart from './ExplodablePart'
 
 interface HeadphoneModelProps {
   finish: FinishId
   material: MaterialId
+  exploded?: boolean
+  reducedMotion?: boolean
 }
 
 interface EarcupProps {
   side: -1 | 1
   color: string
   material: MaterialId
+  exploded: boolean
+  reducedMotion: boolean
+  carbonTexture: Texture
+  leatherTexture: Texture
 }
 
-const bandOptions: ExtrudeGeometryOptions = {
-  depth: 0.34,
-  bevelEnabled: true,
-  bevelThickness: 0.025,
-  bevelSize: 0.025,
-  bevelSegments: 4,
-  steps: 1,
-  curveSegments: 32,
+function extrusion(depth: number, bevel: number): ExtrudeGeometryOptions {
+  return {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 5,
+    steps: 1,
+    curveSegments: 32,
+  }
 }
 
-const paddingOptions: ExtrudeGeometryOptions = {
-  depth: 0.3,
-  bevelEnabled: true,
-  bevelThickness: 0.035,
-  bevelSize: 0.035,
-  bevelSegments: 5,
-  steps: 1,
-  curveSegments: 32,
+const bandOptions = extrusion(0.38, 0.025)
+const paddingOptions = extrusion(0.32, 0.04)
+const housingOptions = extrusion(0.24, 0.055)
+const trimOptions = extrusion(0.025, 0.012)
+const faceplateOptions = extrusion(0.065, 0.025)
+const cushionOptions = extrusion(0.17, 0.065)
+const speakerOptions = extrusion(0.025, 0.015)
+
+interface HeadbandProps {
+  color: string
+  leatherTexture: Texture
+  reducedMotion: boolean
 }
 
-const cushionOptions: ExtrudeGeometryOptions = {
-  depth: 0.17,
-  bevelEnabled: true,
-  bevelThickness: 0.055,
-  bevelSize: 0.045,
-  bevelSegments: 6,
-  steps: 1,
-  curveSegments: 32,
-}
-
-function Headband({ color }: { color: string }) {
-  const shellShape = useMemo(
+function Headband({ color, leatherTexture, reducedMotion }: HeadbandProps) {
+  const shell = useMemo(
     () =>
       createArcShape({
         outerRadiusX: 1.23,
         outerRadiusY: 1.42,
-        innerRadiusX: 1.13,
-        innerRadiusY: 1.31,
+        innerRadiusX: 1.12,
+        innerRadiusY: 1.3,
       }),
     [],
   )
 
-  const paddingShape = useMemo(
+  const padding = useMemo(
     () =>
       createArcShape({
-        outerRadiusX: 1.13,
-        outerRadiusY: 1.32,
-        innerRadiusX: 1.04,
-        innerRadiusY: 1.2,
-        startAngle: 0.22,
-        endAngle: Math.PI - 0.22,
+        outerRadiusX: 1.12,
+        outerRadiusY: 1.31,
+        innerRadiusX: 1.0,
+        innerRadiusY: 1.16,
+        startAngle: 0.2,
+        endAngle: Math.PI - 0.2,
       }),
     [],
   )
 
   return (
     <group position={[0, 0.43, 0]}>
-      {/* Outer metal headband */}
+      <mesh position={[0, 0, -0.19]} castShadow>
+        <extrudeGeometry args={[shell, bandOptions]} />
 
-      <mesh position={[0, 0, -0.17]} castShadow>
-        <extrudeGeometry args={[shellShape, bandOptions]} />
-        <meshStandardMaterial color={color} metalness={0.8} roughness={0.28} />
+        <AnimatedSurface
+          color={color}
+          metalness={0.72}
+          roughness={0.36}
+          reducedMotion={reducedMotion}
+        />
       </mesh>
 
-      {/* Soft inner headband padding */}
+      <mesh position={[0, 0, -0.16]} castShadow>
+        <extrudeGeometry args={[padding, paddingOptions]} />
 
-      <mesh position={[0, 0, -0.15]} castShadow>
-        <extrudeGeometry args={[paddingShape, paddingOptions]} />
-        <meshStandardMaterial color="#18191b" metalness={0} roughness={0.88} />
+        <meshStandardMaterial
+          color="#202124"
+          roughness={0.85}
+          bumpMap={leatherTexture}
+          bumpScale={0.012}
+        />
       </mesh>
-
-      {/* Adjustable metal yokes */}
 
       {([-1, 1] as const).map((side) => (
-        <group key={side} position={[side * 1.16, -0.14, 0]} rotation={[0, 0, side * -0.12]}>
-          <RoundedBox args={[0.13, 0.52, 0.28]} radius={0.035} smoothness={4} castShadow>
-            <meshStandardMaterial color="#85868a" metalness={0.95} roughness={0.25} />
+        <group key={side} position={[side * 1.15, -0.14, 0]} rotation={[0, 0, side * -0.12]}>
+          <RoundedBox args={[0.14, 0.52, 0.28]} radius={0.035} smoothness={5}>
+            <meshStandardMaterial color="#85868a" metalness={0.85} roughness={0.35} />
           </RoundedBox>
 
           <RoundedBox
@@ -103,7 +117,12 @@ function Headband({ color }: { color: string }) {
             radius={0.035}
             smoothness={4}
           >
-            <meshStandardMaterial color={color} metalness={0.8} roughness={0.3} />
+            <AnimatedSurface
+              color={color}
+              metalness={0.7}
+              roughness={0.35}
+              reducedMotion={reducedMotion}
+            />
           </RoundedBox>
         </group>
       ))}
@@ -111,83 +130,186 @@ function Headband({ color }: { color: string }) {
   )
 }
 
-function Earcup({ side, color, material }: EarcupProps) {
-  const cushionShape = useMemo(() => createCushionShape(), [])
+function Earcup({
+  side,
+  color,
+  material,
+  exploded,
+  reducedMotion,
+  carbonTexture,
+  leatherTexture,
+}: EarcupProps) {
+  const shapes = useMemo(
+    () => ({
+      housing: createEarcupShape(0.91, 1.25),
+      trim: createEarcupShape(0.96, 1.3),
+      faceplate: createEarcupShape(0.91, 1.25),
+      speaker: createEarcupShape(0.72, 1.01),
+      cushion: createCushionShape(),
+    }),
+    [],
+  )
 
-  const isCarbonFibre = material === 'carbon-fibre'
+  const isCarbon = material === 'carbon-fibre'
 
   return (
     <group position={[side * 1.08, -0.47, 0]} rotation={[0, side * 1.4, 0]}>
-      {/* Main housing */}
+      {/* Machined housing */}
 
-      <RoundedBox args={[1.02, 1.34, 0.3]} radius={0.145} smoothness={6} castShadow receiveShadow>
-        <meshStandardMaterial color={color} metalness={0.85} roughness={0.33} />
-      </RoundedBox>
+      <mesh position={[0, 0, -0.12]}>
+        <extrudeGeometry args={[shapes.housing, housingOptions]} />
 
-      {/* Thin metallic perimeter trim */}
-
-      <RoundedBox args={[0.99, 1.31, 0.08]} position={[0, 0, 0.14]} radius={0.035} smoothness={4}>
-        <meshStandardMaterial color="#b0a99c" metalness={1} roughness={0.23} />
-      </RoundedBox>
-
-      {/* Outer faceplate */}
-
-      <RoundedBox
-        args={[0.955, 1.275, 0.12]}
-        position={[0, 0, 0.185]}
-        radius={0.055}
-        smoothness={6}
-        castShadow
-      >
-        <meshPhysicalMaterial
-          color={isCarbonFibre ? '#292b2e' : color}
-          metalness={isCarbonFibre ? 0.2 : 0.9}
-          roughness={isCarbonFibre ? 0.55 : 0.26}
-          clearcoat={isCarbonFibre ? 0.15 : 0.35}
-          clearcoatRoughness={0.4}
+        <AnimatedSurface
+          color={color}
+          metalness={0.7}
+          roughness={0.36}
+          reducedMotion={reducedMotion}
         />
-      </RoundedBox>
-
-      {/* Recessed speaker interior */}
-
-      <RoundedBox args={[0.72, 1.01, 0.08]} position={[0, 0, -0.18]} radius={0.04} smoothness={4}>
-        <meshStandardMaterial color="#111214" roughness={1} />
-      </RoundedBox>
-
-      {/* Memory foam cushion */}
-
-      <mesh position={[0, 0, -0.36]} castShadow>
-        <extrudeGeometry args={[cushionShape, cushionOptions]} />
-
-        <meshStandardMaterial color="#1b1c1e" metalness={0} roughness={0.92} />
       </mesh>
 
-      {/* Physical control button */}
+      {/* Metallic perimeter trim */}
 
-      {side === 1 && (
-        <RoundedBox
-          args={[0.08, 0.16, 0.035]}
-          position={[0.28, -0.4, 0.25]}
-          radius={0.015}
-          smoothness={4}
-        >
-          <meshStandardMaterial color="#444649" metalness={0.7} roughness={0.32} />
-        </RoundedBox>
-      )}
+      <ExplodablePart
+        position={[0, 0, 0.13]}
+        offset={[0, 0, 0.24]}
+        exploded={exploded}
+        reducedMotion={reducedMotion}
+      >
+        <mesh>
+          <extrudeGeometry args={[shapes.trim, trimOptions]} />
+
+          <meshStandardMaterial color="#b0aba2" metalness={0.9} roughness={0.3} />
+        </mesh>
+      </ExplodablePart>
+
+      {/* Interchangeable exterior faceplate */}
+
+      <ExplodablePart
+        position={[0, 0, 0.155]}
+        offset={[0, 0, 0.62]}
+        exploded={exploded}
+        reducedMotion={reducedMotion}
+      >
+        <mesh>
+          <extrudeGeometry args={[shapes.faceplate, faceplateOptions]} />
+
+          <AnimatedSurface
+            color={isCarbon ? '#d0d0d0' : color}
+            metalness={isCarbon ? 0.2 : 0.75}
+            roughness={isCarbon ? 0.48 : 0.31}
+            map={isCarbon ? carbonTexture : null}
+            reducedMotion={reducedMotion}
+          />
+        </mesh>
+
+        {side === 1 && (
+          <RoundedBox
+            args={[0.075, 0.145, 0.035]}
+            position={[0.27, -0.39, 0.083]}
+            radius={0.015}
+            smoothness={5}
+          >
+            <meshStandardMaterial color="#444649" metalness={0.6} roughness={0.35} />
+          </RoundedBox>
+        )}
+      </ExplodablePart>
+
+      {/* Internal driver illustration */}
+
+      <mesh position={[0, 0, -0.19]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.31, 0.31, 0.055, 48]} />
+
+        <meshStandardMaterial color="#777b80" metalness={0.65} roughness={0.48} />
+      </mesh>
+
+      <mesh position={[0, 0, -0.225]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.22, 0.22, 0.04, 48]} />
+
+        <meshStandardMaterial color="#232527" metalness={0.2} roughness={0.65} />
+      </mesh>
+
+      {/* Speaker cover */}
+
+      <ExplodablePart
+        position={[0, 0, -0.255]}
+        offset={[0, 0, -0.26]}
+        exploded={exploded}
+        reducedMotion={reducedMotion}
+      >
+        <mesh>
+          <extrudeGeometry args={[shapes.speaker, speakerOptions]} />
+
+          <meshStandardMaterial
+            color="#141517"
+            roughness={0.95}
+            bumpMap={leatherTexture}
+            bumpScale={0.008}
+          />
+        </mesh>
+      </ExplodablePart>
+
+      {/* Leather-covered memory foam cushion */}
+
+      <ExplodablePart
+        position={[0, 0, -0.4]}
+        offset={[0, 0, -0.65]}
+        exploded={exploded}
+        reducedMotion={reducedMotion}
+      >
+        <mesh>
+          <extrudeGeometry args={[shapes.cushion, cushionOptions]} />
+
+          <meshStandardMaterial
+            color="#242527"
+            roughness={0.8}
+            bumpMap={leatherTexture}
+            bumpScale={0.018}
+          />
+        </mesh>
+      </ExplodablePart>
     </group>
   )
 }
 
-export default function HeadphoneModel({ finish, material }: HeadphoneModelProps) {
+export default function HeadphoneModel({
+  finish,
+  material,
+  exploded = false,
+  reducedMotion = false,
+}: HeadphoneModelProps) {
   const color = finishes[finish].hex
+
+  const textures = useMemo(
+    () => ({
+      carbon: createMaterialTexture('carbon'),
+      leather: createMaterialTexture('leather'),
+    }),
+    [],
+  )
+
+  useEffect(() => {
+    return () => {
+      textures.carbon.dispose()
+      textures.leather.dispose()
+    }
+  }, [textures])
 
   return (
     <group>
-      <Headband color={color} />
+      <Headband color={color} leatherTexture={textures.leather} reducedMotion={reducedMotion} />
 
-      <Earcup side={-1} color={color} material={material} />
-
-      <Earcup side={1} color={color} material={material} />
+      {([-1, 1] as const).map((side) => (
+        <Earcup
+          key={side}
+          side={side}
+          color={color}
+          material={material}
+          exploded={exploded}
+          reducedMotion={reducedMotion}
+          carbonTexture={textures.carbon}
+          leatherTexture={textures.leather}
+        />
+      ))}
     </group>
   )
 }

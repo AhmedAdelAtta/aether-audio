@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { RotateCw, Pause } from 'lucide-react'
+import { Layers, Pause, RotateCw } from 'lucide-react'
 
 import { finishes, materials, getProductById } from '@/data/products'
 import ProductViewer from '@/features/configurator/components/ProductViewer'
@@ -12,6 +12,7 @@ export default function StudioPage() {
   const [finish, setFinish] = useState<FinishId>('obsidian')
   const [material, setMaterial] = useState<MaterialId>('aluminium')
   const [autoRotate, setAutoRotate] = useState(false)
+  const [exploded, setExploded] = useState(false)
 
   const product = getProductById('aether-one')
 
@@ -24,7 +25,13 @@ export default function StudioPage() {
       <h1>AETHER Studio.</h1>
 
       <div className={styles.layout}>
-        <ProductViewer finish={finish} material={material} autoRotate={autoRotate} />
+        <ProductViewer
+          finish={finish}
+          material={material}
+          autoRotate={autoRotate}
+          exploded={exploded}
+          onInteraction={() => setAutoRotate(false)}
+        />
 
         <aside className={styles.panel}>
           <span className={styles.eyebrow}>AETHER ONE</span>
@@ -80,7 +87,19 @@ export default function StudioPage() {
               ))}
             </div>
           </fieldset>
+          <button
+            type="button"
+            className={styles.rotateButton}
+            aria-pressed={exploded}
+            onClick={() => {
+              setAutoRotate(false)
+              setExploded((current) => !current)
+            }}
+          >
+            <Layers size={16} aria-hidden="true" />
 
+            {exploded ? 'Assemble product' : 'Exploded view'}
+          </button>
           <button
             type="button"
             className={styles.rotateButton}

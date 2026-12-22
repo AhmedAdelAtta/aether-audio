@@ -1,36 +1,49 @@
 import { Path, Shape } from 'three'
 
-function traceRoundedRectangle(path: Path, width: number, height: number, radius: number) {
-  const x = -width / 2
-  const y = -height / 2
-  const r = Math.min(radius, width / 2, height / 2)
+function traceRoundedProfile(
+  path: Path,
+  width: number,
+  height: number,
+  exponent = 2.5,
+  segments = 96,
+  clockwise = false,
+) {
+  const direction = clockwise ? -1 : 1
 
-  path.moveTo(x + r, y)
-  path.lineTo(x + width - r, y)
+  for (let index = 0; index <= segments; index++) {
+    const angle = direction * (index / segments) * Math.PI * 2
 
-  path.quadraticCurveTo(x + width, y, x + width, y + r)
+    const cos = Math.cos(angle)
+    const sin = Math.sin(angle)
 
-  path.lineTo(x + width, y + height - r)
+    const x = (width / 2) * Math.sign(cos) * Math.pow(Math.abs(cos), 2 / exponent)
 
-  path.quadraticCurveTo(x + width, y + height, x + width - r, y + height)
+    const y = (height / 2) * Math.sign(sin) * Math.pow(Math.abs(sin), 2 / exponent)
 
-  path.lineTo(x + r, y + height)
+    if (index === 0) {
+      path.moveTo(x, y)
+    } else {
+      path.lineTo(x, y)
+    }
+  }
 
-  path.quadraticCurveTo(x, y + height, x, y + height - r)
-
-  path.lineTo(x, y + r)
-  path.quadraticCurveTo(x, y, x + r, y)
   path.closePath()
 }
 
-export function createCushionShape(): Shape {
+export function createEarcupShape(width: number, height: number): Shape {
   const shape = new Shape()
 
-  traceRoundedRectangle(shape, 0.98, 1.3, 0.39)
+  traceRoundedProfile(shape, width, height)
+
+  return shape
+}
+
+export function createCushionShape(): Shape {
+  const shape = createEarcupShape(0.94, 1.28)
 
   const opening = new Path()
 
-  traceRoundedRectangle(opening, 0.58, 0.88, 0.25)
+  traceRoundedProfile(opening, 0.59, 0.91, 2.4, 96, true)
 
   shape.holes.push(opening)
 
