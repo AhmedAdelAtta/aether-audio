@@ -3,6 +3,13 @@
 
 html {
   color-scheme: dark;
+  scroll-padding-top: var(--header-height);
+}
+
+@media (max-width: 900px) {
+  html {
+    scroll-padding-top: 64px;
+  }
 }
 
 body {
@@ -70,7 +77,7 @@ button:disabled {
   max-width: 65ch;
 }
 
-.shell-page a {
+.shell-page a:not([data-button]) {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
