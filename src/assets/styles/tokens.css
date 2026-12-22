@@ -17,8 +17,8 @@
   --color-success: #86efac;
 
   /* Typography */
-  --font-display: "Space Grotesk Variable", sans-serif;
-  --font-body: "Inter Variable", sans-serif;
+  --font-display: 'Space Grotesk Variable', sans-serif;
+  --font-body: 'Inter Variable', sans-serif;
 
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
