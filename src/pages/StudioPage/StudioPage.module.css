@@ -143,3 +143,13 @@
     padding: var(--space-4);
   }
 }
+
+.purchaseLink {
+  width: 100%;
+  margin-top: 16px;
+}
+
+.purchaseLink a {
+  width: 100%;
+  justify-content: center;
+}

@@ -1,0 +1,454 @@
+.purchase {
+  min-width: 0;
+}
+
+.price {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.description {
+  margin: 24px 0 32px;
+  color: var(--color-titanium);
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding-top: 32px;
+  border-top: 1px solid #353535;
+}
+
+.fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fieldset legend {
+  margin-bottom: 20px;
+  color: var(--color-porcelain);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* Finish selector */
+
+.finishes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.finishOption {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.finishOption input,
+.materialOption input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.swatch {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  border: 1px solid #444444;
+  border-radius: 50%;
+  transition:
+    border-color 200ms ease,
+    transform 200ms ease;
+}
+
+.swatch > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.finishOption input:checked + .swatch {
+  border-color: var(--color-signal);
+}
+
+.finishOption input:focus-visible + .swatch {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 4px;
+}
+
+.finishOption:hover .swatch {
+  transform: translateY(-2px);
+}
+
+.finishName {
+  color: var(--color-titanium);
+  font-size: 0.65rem;
+}
+
+.finishOption input:checked ~ .finishName {
+  color: var(--color-porcelain);
+}
+
+.notice {
+  margin: -12px 0 0;
+  color: var(--color-titanium);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+
+/* Material selector */
+
+.materials {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.materialOption {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.materialCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 58px;
+  padding: 16px;
+  border: 1px solid #373737;
+  border-radius: 8px;
+  background: #242424;
+  font-size: 0.85rem;
+  transition: border-color 200ms ease;
+}
+
+.materialOption input:checked + .materialCard {
+  border-color: var(--color-signal);
+}
+
+.materialOption input:focus-visible + .materialCard {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 4px;
+}
+
+.adjustment {
+  flex-shrink: 0;
+  color: var(--color-titanium);
+  font-size: 0.8rem;
+}
+
+.fixedMaterial {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  font-size: 0.85rem;
+}
+
+.fixedMaterial span:last-child {
+  color: var(--color-titanium);
+  text-align: right;
+}
+
+/* Quantity */
+
+.quantityRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  font-size: 0.9rem;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px;
+  border: 1px solid #444444;
+  border-radius: 100px;
+}
+
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-porcelain);
+  cursor: pointer;
+}
+
+.stepper button:not(:disabled):hover {
+  background: #303030;
+}
+
+.stepper button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.stepper output {
+  min-width: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Purchase action */
+
+.addButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 16px 20px;
+  border: 0;
+  border-radius: 100px;
+  background: var(--color-signal);
+  color: var(--color-obsidian);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 200ms ease,
+    transform 200ms ease;
+}
+
+.addButton:not(:disabled):hover {
+  background: #d4ff87;
+}
+
+.addButton:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.addButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.studioLink {
+  margin-top: -16px;
+}
+
+.studioLink a {
+  width: 100%;
+  justify-content: center;
+}
+
+/* Confirmation */
+
+.feedback {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.feedback:empty {
+  margin-top: -28px;
+}
+
+.feedbackMessage {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--color-signal);
+  font-size: 0.8rem;
+  line-height: 1.6;
+  animation: feedbackEnter 250ms ease both;
+}
+
+.feedbackMessage svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.feedback a {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  color: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.purchase :is(a, button):focus-visible,
+.mobileBar :is(a, button):focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 4px;
+}
+
+@keyframes feedbackEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Mobile purchase bar */
+
+.mobileBar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobileBar {
+    position: fixed;
+    z-index: 40;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    border-top: 1px solid #353535;
+    background: rgb(16 16 16 / 96%);
+    color: var(--color-porcelain);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 -8px 32px rgb(0 0 0 / 12%);
+    animation: mobileBarEnter 250ms ease both;
+  }
+
+  .mobileBarInfo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .mobileBarInfo strong {
+    font-size: 1.2rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mobileBarInfo span {
+    color: var(--color-titanium);
+    font-size: 0.7rem;
+    overflow-wrap: anywhere;
+  }
+
+  .mobileAdd {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    gap: 8px;
+    min-height: 44px;
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 100px;
+    background: var(--color-signal);
+    color: var(--color-obsidian);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .mobileAdd:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .mobileFeedback {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--color-signal);
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  .mobileFeedback a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}
+
+@keyframes mobileBarEnter {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 540px) {
+  .options {
+    gap: 24px;
+  }
+
+  .finishes {
+    gap: 12px;
+  }
+
+  .swatch {
+    width: 44px;
+    height: 44px;
+  }
+
+  .addButton {
+    font-size: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swatch,
+  .materialCard,
+  .addButton {
+    transition: none;
+  }
+
+  .feedbackMessage,
+  .mobileBar {
+    animation: none;
+  }
+
+  .finishOption:hover .swatch,
+  .addButton:not(:disabled):active {
+    transform: none;
+  }
+}

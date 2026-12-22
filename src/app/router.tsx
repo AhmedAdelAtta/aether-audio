@@ -6,10 +6,10 @@ import CollectionPage from '@/pages/CollectionPage/CollectionPage'
 import HomePage from '@/pages/HomePage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import PlaceholderPage from '@/pages/PlaceholderPage'
-import ProductPage from '@/pages/ProductPage'
+import ProductPage from '@/pages/ProductPage/ProductPage'
 import { lazy, Suspense } from 'react'
 
-const StudioPage = lazy(() => import('@/pages/StudioPage'))
+const StudioPage = lazy(() => import('@/pages/StudioPage/StudioPage'))
 
 export default function AppRoutes() {
   return (

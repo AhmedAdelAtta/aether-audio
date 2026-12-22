@@ -4,11 +4,11 @@ import { persist } from 'zustand/middleware'
 import { getProductById } from '@/data/products'
 import type { BagItem, ProductConfiguration } from '@/types/bag'
 
-const MAX_QUANTITY = 99
+export const MAX_BAG_ITEM_QUANTITY = 99
 
 interface BagState {
   items: BagItem[]
-  addItem: (configuration: ProductConfiguration) => void
+  addItem: (configuration: ProductConfiguration, quantity?: number) => number
   removeItem: (id: string) => void
   setQuantity: (id: string, quantity: number) => void
   clearBag: () => void
@@ -23,21 +23,35 @@ export const useBagStore = create<BagState>()(
     (set) => ({
       items: [],
 
-      addItem: (configuration) => {
+      addItem: (configuration, quantity = 1) => {
         const product = getProductById(configuration.productId)
 
         if (
           !product ||
           !product.finishes.includes(configuration.finishId) ||
-          !product.materials.includes(configuration.materialId)
+          !product.materials.includes(configuration.materialId) ||
+          !Number.isSafeInteger(quantity) ||
+          quantity <= 0
         ) {
-          return
+          return 0
         }
 
         const id = createItemId(configuration)
 
+        let addedQuantity = 0
+
         set((state) => {
           const existingItem = state.items.find((item) => item.id === id)
+
+          const currentQuantity = existingItem?.quantity ?? 0
+
+          const nextQuantity = Math.min(currentQuantity + quantity, MAX_BAG_ITEM_QUANTITY)
+
+          addedQuantity = Math.max(0, nextQuantity - currentQuantity)
+
+          if (addedQuantity === 0) {
+            return state
+          }
 
           if (existingItem) {
             return {
@@ -45,7 +59,7 @@ export const useBagStore = create<BagState>()(
                 item.id === id
                   ? {
                       ...item,
-                      quantity: Math.min(item.quantity + 1, MAX_QUANTITY),
+                      quantity: nextQuantity,
                     }
                   : item,
               ),
@@ -58,11 +72,13 @@ export const useBagStore = create<BagState>()(
               {
                 ...configuration,
                 id,
-                quantity: 1,
+                quantity: nextQuantity,
               },
             ],
           }
         })
+
+        return addedQuantity
       },
 
       removeItem: (id) => {
@@ -82,7 +98,7 @@ export const useBagStore = create<BagState>()(
                   item.id === id
                     ? {
                         ...item,
-                        quantity: Math.min(quantity, MAX_QUANTITY),
+                        quantity: Math.min(quantity, MAX_BAG_ITEM_QUANTITY),
                       }
                     : item,
                 ),

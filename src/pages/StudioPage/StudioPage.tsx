@@ -1,43 +1,37 @@
 import { useState } from 'react'
-import { Layers, Pause, RotateCw } from 'lucide-react'
+
+import { ArrowUpRight, Layers, Pause, RotateCw } from 'lucide-react'
 
 import { finishes, materials, getProductById } from '@/data/products'
-import ProductViewer from '@/features/configurator/components/ProductViewer'
+
+import type { Product } from '@/types/product'
+
 import { formatPrice } from '@/lib/format'
-import type { FinishId, MaterialId } from '@/types/product'
+
+import ProductViewer from '@/features/configurator/components/ProductViewer'
+
+import { ButtonLink } from '@/components/ui/Button/Button'
+
+import useProductConfiguration from '@/hooks/useProductConfiguration'
 
 import styles from './StudioPage.module.css'
-import { useSearchParams } from 'react-router'
 
-export default function StudioPage() {
-  const [material, setMaterial] = useState<MaterialId>('aluminium')
+interface StudioContentProps {
+  product: Product
+}
+
+function StudioContent({ product }: StudioContentProps) {
   const [autoRotate, setAutoRotate] = useState(false)
   const [exploded, setExploded] = useState(false)
-  const [searchParams, setSearchParams] = useSearchParams()
 
-  const product = getProductById('aether-one')
-
-  if (!product) return null
-
-  const requestedFinish = searchParams.get('finish')
-
-  const finish =
-    product.finishes.find((finishId) => finishId === requestedFinish) ?? product.defaultFinish
-
-  function setFinish(nextFinish: FinishId) {
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current)
-
-        next.set('finish', nextFinish)
-
-        return next
-      },
-      { replace: true },
-    )
-  }
-
-  const totalPrice = product.price + materials[material].priceAdjustment
+  const {
+    finishId: finish,
+    materialId: material,
+    unitPrice: price,
+    configurationQuery,
+    setFinish,
+    setMaterial,
+  } = useProductConfiguration(product)
 
   return (
     <section className="container shell-page">
@@ -53,11 +47,15 @@ export default function StudioPage() {
         />
 
         <aside className={styles.panel}>
-          <span className={styles.eyebrow}>AETHER ONE</span>
+          <p className={styles.eyebrow}>{product.name}</p>
 
           <h2>Make it yours.</h2>
 
-          <span className={styles.price}>{formatPrice(totalPrice)}</span>
+          <span className={styles.price} aria-live="polite">
+            {formatPrice(price)}
+          </span>
+
+          {/* Finish selector */}
 
           <fieldset className={styles.fieldset}>
             <legend>Finish — {finishes[finish].name}</legend>
@@ -70,6 +68,7 @@ export default function StudioPage() {
                   className={styles.finishButton}
                   aria-label={finishes[finishId].name}
                   aria-pressed={finish === finishId}
+                  title={finishes[finishId].name}
                   onClick={() => setFinish(finishId)}
                 >
                   <span
@@ -83,6 +82,8 @@ export default function StudioPage() {
             </div>
           </fieldset>
 
+          {/* Material selector */}
+
           <fieldset className={styles.fieldset}>
             <legend>Material</legend>
 
@@ -92,7 +93,7 @@ export default function StudioPage() {
                   key={materialId}
                   type="button"
                   className={styles.materialButton}
-                  aria-pressed={materialId === material}
+                  aria-pressed={material === materialId}
                   onClick={() => setMaterial(materialId)}
                 >
                   <span>{materials[materialId].name}</span>
@@ -106,35 +107,60 @@ export default function StudioPage() {
               ))}
             </div>
           </fieldset>
+
+          {/* Exploded view */}
+
           <button
             type="button"
             className={styles.rotateButton}
             aria-pressed={exploded}
-            onClick={() => {
-              setAutoRotate(false)
-              setExploded((current) => !current)
-            }}
+            onClick={() => setExploded((previous) => !previous)}
           >
-            <Layers size={16} aria-hidden="true" />
+            <Layers size={18} strokeWidth={1.5} aria-hidden="true" />
 
             {exploded ? 'Assemble product' : 'Exploded view'}
           </button>
+
+          {/* Auto rotation */}
+
           <button
             type="button"
             className={styles.rotateButton}
             aria-pressed={autoRotate}
-            onClick={() => setAutoRotate((current) => !current)}
+            onClick={() => setAutoRotate((previous) => !previous)}
           >
             {autoRotate ? (
-              <Pause size={16} aria-hidden="true" />
+              <Pause size={18} strokeWidth={1.5} aria-hidden="true" />
             ) : (
-              <RotateCw size={16} aria-hidden="true" />
+              <RotateCw size={18} strokeWidth={1.5} aria-hidden="true" />
             )}
 
             {autoRotate ? 'Pause rotation' : 'Auto rotate'}
           </button>
+
+          {/* Return to configured product */}
+
+          <div
+            style={{
+              display: 'grid',
+              marginTop: '16px',
+            }}
+          >
+            <ButtonLink to={`/product/${product.slug}?${configurationQuery}`}>
+              Continue to product
+              <ArrowUpRight size={18} aria-hidden="true" />
+            </ButtonLink>
+          </div>
         </aside>
       </div>
     </section>
   )
+}
+
+export default function StudioPage() {
+  const product = getProductById('aether-one')
+
+  if (!product) return null
+
+  return <StudioContent product={product} />
 }
