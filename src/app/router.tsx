@@ -7,6 +7,9 @@ import HomePage from '@/pages/HomePage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import PlaceholderPage from '@/pages/PlaceholderPage'
 import ProductPage from '@/pages/ProductPage'
+import { lazy, Suspense } from 'react'
+
+const StudioPage = lazy(() => import('@/pages/StudioPage'))
 
 export default function AppRoutes() {
   return (
@@ -18,7 +21,20 @@ export default function AppRoutes() {
 
         <Route path="product/:slug" element={<ProductPage />} />
 
-        <Route path="studio" element={<PlaceholderPage title="AETHER Studio." />} />
+        <Route
+          path="studio"
+          element={
+            <Suspense
+              fallback={
+                <section className="container shell-page">
+                  <p role="status">Loading AETHER Studio...</p>
+                </section>
+              }
+            >
+              <StudioPage />
+            </Suspense>
+          }
+        />
 
         <Route path="technology" element={<PlaceholderPage title="Engineered for clarity." />} />
 
