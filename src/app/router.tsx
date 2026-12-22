@@ -2,7 +2,7 @@ import { Route, Routes } from 'react-router'
 
 import AppLayout from '@/components/layout/AppLayout/AppLayout'
 import BagPage from '@/pages/BagPage'
-import CollectionPage from '@/pages/CollectionPage'
+import CollectionPage from '@/pages/CollectionPage/CollectionPage'
 import HomePage from '@/pages/HomePage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import PlaceholderPage from '@/pages/PlaceholderPage'
