@@ -1,0 +1,30 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+
+import { envValidationSchema } from './config/env.validation';
+import { HealthModule } from './modules/health/health.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      validate: (config: Record<string, unknown>) => {
+        const { error, value } = envValidationSchema.validate(config, {
+          abortEarly: false,
+          allowUnknown: true,
+        });
+
+        if (error) {
+          throw new Error(
+            `Environment configuration validation failed: ${error.message}`,
+          );
+        }
+
+        return value;
+      },
+    }),
+    HealthModule,
+  ],
+})
+export class AppModule {}

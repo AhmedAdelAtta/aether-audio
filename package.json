@@ -11,14 +11,27 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "dev": "npm run dev:storefront",
+    "dev": "npm run build:shared && concurrently --kill-others-on-fail --names shared,api,admin,storefront --prefix-colors gray,blue,green,magenta \"npm run dev:shared\" \"npm run dev:api\" \"npm run dev:admin\" \"npm run dev:storefront\"",
+    "dev:shared": "npm run dev --workspace=@aether/shared",
     "dev:storefront": "npm run dev --workspace=@aether/storefront",
-    "build": "npm run build:storefront",
+    "dev:admin": "npm run dev --workspace=@aether/admin",
+    "dev:api": "npm run start:dev --workspace=@aether/api",
+    "build": "npm run build:shared && npm run build:api && npm run build:admin && npm run build:storefront",
+    "build:shared": "npm run build --workspace=@aether/shared",
     "build:storefront": "npm run build --workspace=@aether/storefront",
+    "build:admin": "npm run build --workspace=@aether/admin",
+    "build:api": "npm run build --workspace=@aether/api",
+    "start:api": "npm run start:prod --workspace=@aether/api",
     "preview": "npm run preview --workspace=@aether/storefront",
+    "preview:admin": "npm run preview --workspace=@aether/admin",
     "lint": "npm run lint --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run build:shared && npm run typecheck --workspaces --if-present",
     "format": "npm run format --workspaces --if-present",
-    "format:check": "npm run format:check --workspaces --if-present"
+    "format:check": "npm run format:check --workspaces --if-present",
+    "test:api": "npm run test --workspace=@aether/api",
+    "test:api:e2e": "npm run test:e2e --workspace=@aether/api"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }
