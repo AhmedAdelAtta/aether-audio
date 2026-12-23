@@ -1,4 +1,4 @@
-import * as Joi from 'joi';
+import Joi from 'joi';
 
 export const envValidationSchema = Joi.object({
   NODE_ENV: Joi.string()
@@ -12,4 +12,10 @@ export const envValidationSchema = Joi.object({
   CORS_ORIGINS: Joi.string().required(),
 
   SWAGGER_ENABLED: Joi.boolean().default(false),
+
+  DATABASE_URL: Joi.string()
+    .uri({
+      scheme: ['postgresql', 'postgres'],
+    })
+    .required(),
 });

@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 
 import { envValidationSchema } from './config/env.validation';
+
+import { DatabaseModule } from './modules/database/database.module';
 import { HealthModule } from './modules/health/health.module';
 
 @Module({
@@ -9,6 +11,7 @@ import { HealthModule } from './modules/health/health.module';
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
+
       validate: (config: Record<string, unknown>) => {
         const { error, value } = envValidationSchema.validate(config, {
           abortEarly: false,
@@ -24,6 +27,8 @@ import { HealthModule } from './modules/health/health.module';
         return value;
       },
     }),
+
+    DatabaseModule,
     HealthModule,
   ],
 })

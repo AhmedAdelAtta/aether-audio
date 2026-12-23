@@ -35,7 +35,14 @@
     "db:stop": "docker compose stop",
     "db:restart": "docker compose restart postgres",
     "db:status": "docker compose ps",
-    "db:shell": "docker compose exec postgres sh -c 'psql -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\"'"
+    "db:shell": "docker compose exec postgres sh -c 'psql -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\"'",
+    "db:generate": "npm run prisma:generate --workspace=@aether/api",
+    "db:validate": "npm run prisma:validate --workspace=@aether/api",
+    "db:format": "npm run prisma:format --workspace=@aether/api",
+    "db:migrate": "npm run prisma:migrate --workspace=@aether/api",
+    "db:deploy": "npm run prisma:deploy --workspace=@aether/api",
+    "db:migration-status": "npm run prisma:status --workspace=@aether/api",
+    "db:studio": "npm run prisma:studio --workspace=@aether/api"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
