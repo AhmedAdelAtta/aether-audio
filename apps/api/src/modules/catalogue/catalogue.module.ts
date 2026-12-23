@@ -16,12 +16,22 @@ import { ProductsController } from './products/products.controller';
 
 import { ProductsService } from './products/products.service';
 
+import { ComparisonController } from './comparison/comparison.controller';
+
+import { ComparisonService } from './comparison/comparison.service';
+
+import { ConfigurationController } from './configuration/configuration.controller';
+
+import { ConfigurationService } from './configuration/configuration.service';
+
 @Module({
   controllers: [
     CategoriesController,
     FinishesController,
     MaterialsController,
     ProductsController,
+    ComparisonController,
+    ConfigurationController,
   ],
 
   providers: [
@@ -29,6 +39,8 @@ import { ProductsService } from './products/products.service';
     FinishesService,
     MaterialsService,
     ProductsService,
+    ComparisonService,
+    ConfigurationService,
   ],
 
   exports: [
@@ -36,6 +48,8 @@ import { ProductsService } from './products/products.service';
     FinishesService,
     MaterialsService,
     ProductsService,
+    ComparisonService,
+    ConfigurationService,
   ],
 })
 export class CatalogueModule {}

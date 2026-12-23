@@ -1,7 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 
 import type {
   CatalogueProductSummary,
+  CatalogueProductDetail,
+  CatalogueVariant,
+  CatalogueSpecification,
+  CatalogueMedia,
   PaginatedResponse,
 } from '@aether/shared';
 
@@ -11,12 +15,18 @@ import type { ProductQueryDto } from '../dto/product-query.dto';
 
 import { productSummarySelect } from '../queries/product.select';
 
+import { productDetailSelect } from '../queries/product-detail.select';
+
+import { publicProductWhere } from '../queries/catalogue.where';
+
 import {
   buildProductWhere,
   buildProductOrderBy,
 } from '../queries/product-query.builder';
 
 import { mapProductSummary } from '../mappers/product.mapper';
+
+import { mapProductDetail } from '../mappers/product-detail.mapper';
 
 @Injectable()
 export class ProductsService {
@@ -38,10 +48,8 @@ export class ProductsService {
         this.prisma.product.findMany({
           where,
           orderBy,
-
           skip,
           take: limit,
-
           select: productSummarySelect,
         }),
 
@@ -70,5 +78,40 @@ export class ProductsService {
         hasPreviousPage: page > 1 && totalPages > 0,
       },
     };
+  }
+
+  async findBySlug(slug: string): Promise<CatalogueProductDetail> {
+    const product = await this.prisma.product.findFirst({
+      where: {
+        ...publicProductWhere(),
+        slug,
+      },
+
+      select: productDetailSelect,
+    });
+
+    if (!product) {
+      throw new NotFoundException(`Product "${slug}" was not found.`);
+    }
+
+    return mapProductDetail(product);
+  }
+
+  async findVariants(slug: string): Promise<CatalogueVariant[]> {
+    const product = await this.findBySlug(slug);
+
+    return product.variants;
+  }
+
+  async findSpecifications(slug: string): Promise<CatalogueSpecification[]> {
+    const product = await this.findBySlug(slug);
+
+    return product.specifications;
+  }
+
+  async findMedia(slug: string): Promise<CatalogueMedia[]> {
+    const product = await this.findBySlug(slug);
+
+    return product.media;
   }
 }
