@@ -6,6 +6,8 @@ import { PrismaClient } from '../src/generated/prisma/client';
 
 import { seedCatalogue } from './seeds/catalogue.seed';
 
+import { seedMedia } from './seeds/media.seed';
+
 async function main(): Promise<void> {
   const connectionString = process.env.DATABASE_URL;
 
@@ -45,6 +47,7 @@ async function main(): Promise<void> {
     console.log('==============================');
 
     await seedCatalogue(prisma);
+    await seedMedia(prisma);
 
     const [
       categoryCount,
@@ -55,6 +58,8 @@ async function main(): Promise<void> {
       specificationCount,
       inventoryCount,
       movementCount,
+      mediaCount,
+      modelCount,
     ] = await Promise.all([
       prisma.category.count(),
       prisma.product.count(),
@@ -64,6 +69,8 @@ async function main(): Promise<void> {
       prisma.productSpecification.count(),
       prisma.inventory.count(),
       prisma.stockMovement.count(),
+      prisma.productMedia.count(),
+      prisma.modelAsset.count(),
     ]);
 
     console.log('\nDatabase summary:');
@@ -77,6 +84,8 @@ async function main(): Promise<void> {
       Specifications: specificationCount,
       Inventory: inventoryCount,
       StockMovements: movementCount,
+      Media: mediaCount,
+      ModelAssets: modelCount,
     });
 
     console.log('Database seeding successful.');
