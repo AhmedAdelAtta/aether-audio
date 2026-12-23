@@ -48,3 +48,6 @@ Thumbs.db
 
 # Generated Prisma Client
 /apps/api/src/generated/prisma/
+
+# Generated local API asset storage
+/apps/api/storage/

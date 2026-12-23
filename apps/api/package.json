@@ -31,7 +31,7 @@
     "prisma:status": "prisma migrate status",
     "prisma:studio": "prisma studio",
     "prebuild": "prisma generate",
-    "prestart:dev": "prisma generate",
+    "prestart:dev": "prisma generate && npm run assets:sync --prefix ../..",
     "prisma:seed": "prisma db seed"
   },
   "dependencies": {
