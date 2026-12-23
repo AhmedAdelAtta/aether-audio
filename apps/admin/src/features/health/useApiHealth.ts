@@ -7,9 +7,15 @@ import { apiRequest } from '@/services/api'
 export function useApiHealth() {
   return useQuery({
     queryKey: ['api-health'],
-    queryFn: () => apiRequest<ApiHealth>('/health'),
+
+    queryFn: ({ signal }) =>
+      apiRequest<ApiHealth>('/health', {
+        signal,
+      }),
+
     refetchInterval: 30_000,
-    retry: false,
     staleTime: 15_000,
+    retry: false,
+    refetchOnReconnect: true,
   })
 }

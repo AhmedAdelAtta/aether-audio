@@ -1,4 +1,11 @@
-export type { ApiHealth, ApiHealthStatus } from './contracts/health'
+export type {
+  ApiHealthStatus,
+  DependencyHealthStatus,
+  DatabaseHealth,
+  ApiHealth,
+  ApiLiveness,
+  ApiReadiness,
+} from './contracts/health'
 
 export type {
   ApiErrorResponse,

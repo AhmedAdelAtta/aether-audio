@@ -1,177 +1,114 @@
-import {
-  DollarSign,
-  ShoppingBag,
-  Headphones,
-  Users,
-  Server,
-  Activity,
-  ChartNoAxesCombined,
-  RefreshCw,
-} from 'lucide-react'
+import { ChartNoAxesCombined, DollarSign, Headphones, ShoppingBag, Users } from 'lucide-react'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/shared/PageHeader'
-import { useApiHealth } from '@/features/health/useApiHealth'
+
+import { SystemHealthCard } from '@/features/health/components/SystemHealthCard'
 
 const metrics = [
   {
     title: 'Total revenue',
-    icon: DollarSign,
+    value: '—',
     description: 'Revenue from completed orders',
+    icon: DollarSign,
   },
   {
     title: 'Total orders',
+    value: '—',
+    description: 'Orders across all statuses',
     icon: ShoppingBag,
-    description: 'Orders across all channels',
   },
   {
     title: 'Products',
+    value: '—',
+    description: 'Products in the catalogue',
     icon: Headphones,
-    description: 'Products in your catalogue',
   },
   {
     title: 'Customers',
+    value: '—',
+    description: 'Registered customers',
     icon: Users,
-    description: 'Registered store customers',
   },
 ]
 
 export function DashboardPage() {
-  const health = useApiHealth()
-
-  const isOnline = !health.isError && health.data?.status === 'ok'
-
-  const status = health.isPending ? 'Checking' : isOnline ? 'Operational' : 'Unavailable'
-
   return (
     <div className="space-y-6">
       <PageHeader
         title="Overview"
-        description="Monitor and manage your AETHER store."
-        actions={
-          <Button
-            variant="outline"
-            disabled={health.isFetching}
-            onClick={() => void health.refetch()}
-          >
-            <RefreshCw className={health.isFetching ? 'size-4 animate-spin' : 'size-4'} />
-            Refresh
-          </Button>
-        }
+        description="Monitor your AETHER storefront, catalogue and business performance."
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {metrics.map((metric) => (
-          <Card key={metric.title}>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
-              <CardTitle className="text-sm font-medium">{metric.title}</CardTitle>
+        {metrics.map((metric) => {
+          const Icon = metric.icon
 
-              <metric.icon className="size-4 text-muted-foreground" />
-            </CardHeader>
+          return (
+            <Card key={metric.title}>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">{metric.title}</CardTitle>
 
-            <CardContent>
-              <div className="font-display text-3xl font-semibold">—</div>
+                <Icon className="size-4 text-muted-foreground" />
+              </CardHeader>
 
-              <p className="mt-2 text-xs text-muted-foreground">{metric.description}</p>
-            </CardContent>
-          </Card>
-        ))}
+              <CardContent>
+                <div className="font-display text-3xl font-semibold tracking-tight">
+                  {metric.value}
+                </div>
+
+                <p className="mt-1 text-xs text-muted-foreground">{metric.description}</p>
+              </CardContent>
+            </Card>
+          )
+        })}
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card>
           <CardHeader>
             <CardTitle>Sales overview</CardTitle>
-            <CardDescription>Revenue and store performance over time.</CardDescription>
+
+            <CardDescription>Revenue and order performance over time</CardDescription>
           </CardHeader>
 
           <CardContent>
-            <div className="flex min-h-64 flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center">
-              <ChartNoAxesCombined className="mb-4 size-10 text-muted-foreground/50" />
+            <div className="flex min-h-72 flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center">
+              <ChartNoAxesCombined className="size-9 text-muted-foreground" />
 
-              <h3 className="text-sm font-medium">No sales data available</h3>
+              <div>
+                <p className="text-sm font-medium">No sales data yet</p>
 
-              <p className="mt-2 max-w-xs text-sm text-muted-foreground">
-                Sales analytics will appear here once order management is connected.
-              </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Sales analytics will appear once order management is connected.
+                </p>
+              </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>System status</CardTitle>
-            <CardDescription>Platform availability and services.</CardDescription>
-          </CardHeader>
-
-          <CardContent className="space-y-5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <Server className="size-5 text-muted-foreground" />
-
-                <div>
-                  <p className="text-sm font-medium">Backend API</p>
-
-                  <p className="text-xs text-muted-foreground">NestJS REST API</p>
-                </div>
-              </div>
-
-              <Badge
-                variant="outline"
-                className={
-                  health.isPending
-                    ? 'border-amber-200 bg-amber-50 text-amber-700'
-                    : isOnline
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                      : 'border-red-200 bg-red-50 text-red-700'
-                }
-              >
-                {status}
-              </Badge>
-            </div>
-
-            <div className="space-y-3 border-t pt-4 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">API version</span>
-
-                <span>{isOnline ? health.data?.version : '—'}</span>
-              </div>
-
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Last checked</span>
-
-                <span>
-                  {health.dataUpdatedAt ? new Date(health.dataUpdatedAt).toLocaleTimeString() : '—'}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-              <Activity className="size-4 shrink-0" />
-              Automatically checks every 30 seconds.
-            </div>
-          </CardContent>
-        </Card>
+        <SystemHealthCard />
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Recent orders</CardTitle>
-          <CardDescription>Latest customer orders and fulfillment activity.</CardDescription>
+
+          <CardDescription>Latest orders from your storefront</CardDescription>
         </CardHeader>
 
         <CardContent>
-          <div className="flex min-h-48 flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center">
-            <ShoppingBag className="mb-4 size-9 text-muted-foreground/50" />
+          <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-6 text-center">
+            <ShoppingBag className="size-8 text-muted-foreground" />
 
-            <h3 className="text-sm font-medium">Order data not available</h3>
+            <div>
+              <p className="text-sm font-medium">No orders to display</p>
 
-            <p className="mt-2 text-sm text-muted-foreground">
-              Customer orders will appear here when commerce management is connected.
-            </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Orders will appear here once the commerce module is connected.
+              </p>
+            </div>
           </div>
         </CardContent>
       </Card>

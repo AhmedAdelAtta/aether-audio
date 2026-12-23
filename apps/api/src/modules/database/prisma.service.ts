@@ -7,6 +7,9 @@ import {
 
 import { ConfigService } from '@nestjs/config';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { performance } from 'node:perf_hooks';
+
+import type { DatabaseHealth } from '@aether/shared';
 
 import { PrismaClient } from '../../generated/prisma/client';
 
@@ -22,10 +25,13 @@ export class PrismaService
 
     const adapter = new PrismaPg({
       connectionString,
+      connectionTimeoutMillis: 3000,
+      query_timeout: 3000,
     });
 
     super({
       adapter,
+
       log:
         configService.get<string>('NODE_ENV') === 'development'
           ? ['warn', 'error']
@@ -47,13 +53,28 @@ export class PrismaService
     this.logger.log('PostgreSQL database connection closed');
   }
 
-  async isHealthy(): Promise<boolean> {
+  async getDatabaseHealth(): Promise<DatabaseHealth> {
+    const startedAt = performance.now();
+
     try {
       await this.$queryRaw`SELECT 1`;
 
-      return true;
+      return {
+        status: 'up',
+
+        responseTimeMs: Number((performance.now() - startedAt).toFixed(2)),
+      };
     } catch {
-      return false;
+      return {
+        status: 'down',
+        responseTimeMs: null,
+      };
     }
+  }
+
+  async isHealthy(): Promise<boolean> {
+    const health = await this.getDatabaseHealth();
+
+    return health.status === 'up';
   }
 }
