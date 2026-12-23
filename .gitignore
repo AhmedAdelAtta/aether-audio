@@ -51,3 +51,6 @@ Thumbs.db
 
 # Generated local API asset storage
 /apps/api/storage/
+
+# Generated catalogue seed content
+/apps/api/prisma/seeds/generated/

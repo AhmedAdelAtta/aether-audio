@@ -1,6 +1,7 @@
 import type { PrismaClient } from '../../src/generated/prisma/client';
 
-import * as storefrontCatalogue from '../../../storefront/src/data/products';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 
 import { media, modelAsset } from './media.data';
 
@@ -26,31 +27,34 @@ function isStorefrontProduct(value: unknown): value is StorefrontProduct {
   );
 }
 
-function getStorefrontProducts(): StorefrontProduct[] {
-  const candidates = Object.values(storefrontCatalogue).filter(
-    (value): value is StorefrontProduct[] =>
-      Array.isArray(value) &&
-      value.length > 0 &&
-      value.every(isStorefrontProduct),
+async function getStorefrontProducts(): Promise<StorefrontProduct[]> {
+  const contentPath = resolve(
+    process.cwd(),
+    'prisma/seeds/generated/product-content.json',
   );
 
-  const products = candidates.find((items) =>
-    ['aether-one', 'aether-pro', 'aether-air'].every((id) =>
-      items.some((item) => item.id === id),
-    ),
-  );
+  const raw = await readFile(contentPath, 'utf8');
 
-  if (!products) {
-    throw new Error(
-      'Unable to identify the existing storefront product catalogue.',
-    );
+  const content: unknown = JSON.parse(raw);
+
+  if (!Array.isArray(content) || !content.every(isStorefrontProduct)) {
+    throw new Error('Invalid exported storefront product content.');
   }
 
-  return products;
+  const requiredIds = ['aether-one', 'aether-pro', 'aether-air'];
+
+  if (
+    content.length !== requiredIds.length ||
+    !requiredIds.every((id) => content.some((product) => product.id === id))
+  ) {
+    throw new Error('Exported catalogue is missing required products.');
+  }
+
+  return content;
 }
 
 export async function seedMedia(prisma: PrismaClient): Promise<void> {
-  const storefrontProducts = getStorefrontProducts();
+  const storefrontProducts = await getStorefrontProducts();
 
   // Validate assets before opening the transaction.
 
