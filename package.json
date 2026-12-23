@@ -29,7 +29,13 @@
     "format": "npm run format --workspaces --if-present",
     "format:check": "npm run format:check --workspaces --if-present",
     "test:api": "npm run test --workspace=@aether/api",
-    "test:api:e2e": "npm run test:e2e --workspace=@aether/api"
+    "test:api:e2e": "npm run test:e2e --workspace=@aether/api",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:stop": "docker compose stop",
+    "db:restart": "docker compose restart postgres",
+    "db:status": "docker compose ps",
+    "db:shell": "docker compose exec postgres sh -c 'psql -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\"'"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
