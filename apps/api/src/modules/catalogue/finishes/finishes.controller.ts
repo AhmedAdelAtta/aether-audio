@@ -6,6 +6,8 @@ import type { CatalogueFinish } from '@aether/shared';
 
 import { FinishesService } from './finishes.service';
 
+import { finishesSchema } from '../swagger/catalogue.schemas';
+
 @ApiTags('Catalogue - Finishes')
 @Controller('catalogue/finishes')
 export class FinishesController {
@@ -16,7 +18,8 @@ export class FinishesController {
     summary: 'List active product finishes',
   })
   @ApiOkResponse({
-    description: 'Returns available catalogue finishes and colour values.',
+    description: 'Returns active catalogue finishes.',
+    schema: finishesSchema,
   })
   findAll(): Promise<CatalogueFinish[]> {
     return this.finishesService.findAll();

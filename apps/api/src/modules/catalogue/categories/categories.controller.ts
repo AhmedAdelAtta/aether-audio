@@ -18,6 +18,11 @@ import { CategoriesService } from './categories.service';
 
 import { SlugParamDto } from '../dto/slug-param.dto';
 
+import {
+  categoriesSchema,
+  categoryDetailSchema,
+} from '../swagger/catalogue.schemas';
+
 @ApiTags('Catalogue - Categories')
 @Controller('catalogue/categories')
 export class CategoriesController {
@@ -28,7 +33,8 @@ export class CategoriesController {
     summary: 'List active product categories',
   })
   @ApiOkResponse({
-    description: 'Returns active categories in display order.',
+    description: 'Returns active catalogue categories.',
+    schema: categoriesSchema,
   })
   findAll(): Promise<CatalogueCategory[]> {
     return this.categoriesService.findAll();
@@ -44,7 +50,8 @@ export class CategoriesController {
     description: 'Unique category slug',
   })
   @ApiOkResponse({
-    description: 'Returns category details and published product count.',
+    description: 'Returns category details and product count.',
+    schema: categoryDetailSchema,
   })
   @ApiNotFoundResponse({
     description: 'Category does not exist or is inactive.',

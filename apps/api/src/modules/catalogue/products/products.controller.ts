@@ -22,6 +22,14 @@ import { ProductsService } from './products.service';
 import { ProductQueryDto } from '../dto/product-query.dto';
 import { SlugParamDto } from '../dto/slug-param.dto';
 
+import {
+  paginatedProductsSchema,
+  productDetailSchema,
+  variantsSchema,
+  specificationsSchema,
+  mediaListSchema,
+} from '../swagger/catalogue.schemas';
+
 @ApiTags('Catalogue - Products')
 @Controller('catalogue/products')
 export class ProductsController {

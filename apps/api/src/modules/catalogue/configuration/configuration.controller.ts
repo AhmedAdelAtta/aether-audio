@@ -26,6 +26,8 @@ import { SlugParamDto } from '../dto/slug-param.dto';
 
 import { ConfigureProductDto } from '../dto/configure-product.dto';
 
+import { configurationSchema } from '../swagger/catalogue.schemas';
+
 @ApiTags('Catalogue - Configuration')
 @Controller('catalogue/products')
 export class ConfigurationController {
@@ -49,6 +51,7 @@ export class ConfigurationController {
   @ApiOkResponse({
     description:
       'Returns the selected variant, pricing and purchase eligibility.',
+    schema: configurationSchema,
   })
   @ApiBadRequestResponse({
     description: 'Invalid product slug or configuration request.',

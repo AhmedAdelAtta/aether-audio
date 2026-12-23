@@ -13,6 +13,8 @@ import type { CatalogueComparison } from '@aether/shared';
 
 import { ComparisonService } from './comparison.service';
 
+import { comparisonSchema } from '../swagger/catalogue.schemas';
+
 import { CompareProductsDto } from '../dto/compare-products.dto';
 
 @ApiTags('Catalogue - Comparison')
@@ -33,6 +35,7 @@ export class ComparisonController {
   })
   @ApiOkResponse({
     description: 'Returns products in the requested comparison order.',
+    schema: comparisonSchema,
   })
   @ApiBadRequestResponse({
     description:

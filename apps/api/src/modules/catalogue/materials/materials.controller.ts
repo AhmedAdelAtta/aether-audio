@@ -6,6 +6,8 @@ import type { CatalogueMaterial } from '@aether/shared';
 
 import { MaterialsService } from './materials.service';
 
+import { materialsSchema } from '../swagger/catalogue.schemas';
+
 @ApiTags('Catalogue - Materials')
 @Controller('catalogue/materials')
 export class MaterialsController {
@@ -17,6 +19,7 @@ export class MaterialsController {
   })
   @ApiOkResponse({
     description: 'Returns active catalogue materials.',
+    schema: materialsSchema,
   })
   findAll(): Promise<CatalogueMaterial[]> {
     return this.materialsService.findAll();
