@@ -303,3 +303,49 @@ model StockMovement {
   @@index([reference])
   @@map("stock_movements")
 }
+
+enum AdministratorRole {
+  SUPER_ADMIN
+  CATALOGUE_MANAGER
+  ORDER_MANAGER
+  VIEWER
+}
+
+model Administrator {
+  id                String            @id @default(uuid()) @db.Uuid
+  email             String            @unique @db.VarChar(254)
+  firstName         String            @db.VarChar(100)
+  lastName          String            @db.VarChar(100)
+  passwordHash      String
+  role              AdministratorRole @default(VIEWER)
+  isActive          Boolean           @default(true)
+  lastLoginAt       DateTime?
+  passwordChangedAt DateTime          @default(now())
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  sessions AdministratorSession[]
+
+  @@index([role, isActive])
+  @@index([createdAt])
+  @@map("administrators")
+}
+
+model AdministratorSession {
+  id              String    @id @default(uuid()) @db.Uuid
+  administratorId String    @db.Uuid
+  tokenHash       String    @unique @db.Char(64)
+  csrfTokenHash   String    @db.Char(64)
+  userAgent       String?
+  ipAddress       String?   @db.VarChar(45)
+  expiresAt       DateTime
+  lastActivityAt  DateTime  @default(now())
+  revokedAt       DateTime?
+  createdAt       DateTime  @default(now())
+
+  administrator Administrator @relation(fields: [administratorId], references: [id], onDelete: Cascade)
+
+  @@index([administratorId, revokedAt])
+  @@index([expiresAt])
+  @@map("administrator_sessions")
+}

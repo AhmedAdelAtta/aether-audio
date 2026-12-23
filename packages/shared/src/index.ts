@@ -15,3 +15,6 @@ export type * from './contracts/catalogue/configuration'
 export * from './constants/api'
 
 export * from './constants/catalogue'
+
+export type * from './contracts/auth'
+export * from './constants/auth'

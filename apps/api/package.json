@@ -32,7 +32,8 @@
     "prisma:studio": "prisma studio",
     "prebuild": "prisma generate",
     "prestart:dev": "prisma generate && npm run assets:sync --prefix ../..",
-    "prisma:seed": "prisma db seed"
+    "prisma:seed": "prisma db seed",
+    "admin:create": "tsx prisma/scripts/create-admin.ts"
   },
   "dependencies": {
     "@aether/shared": "^1.0.0",
