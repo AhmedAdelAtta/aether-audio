@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+
 import { ConfigModule } from '@nestjs/config';
 
 import { envValidationSchema } from './config/env.validation';
@@ -8,6 +9,8 @@ import { DatabaseModule } from './modules/database/database.module';
 import { HealthModule } from './modules/health/health.module';
 
 import { CatalogueModule } from './modules/catalogue/catalogue.module';
+
+import { AuthModule } from './modules/auth/auth.module';
 
 @Module({
   imports: [
@@ -32,8 +35,12 @@ import { CatalogueModule } from './modules/catalogue/catalogue.module';
     }),
 
     DatabaseModule,
+
     HealthModule,
+
     CatalogueModule,
+
+    AuthModule,
   ],
 })
 export class AppModule {}
