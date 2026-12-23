@@ -42,7 +42,8 @@
     "db:migrate": "npm run prisma:migrate --workspace=@aether/api",
     "db:deploy": "npm run prisma:deploy --workspace=@aether/api",
     "db:migration-status": "npm run prisma:status --workspace=@aether/api",
-    "db:studio": "npm run prisma:studio --workspace=@aether/api"
+    "db:studio": "npm run prisma:studio --workspace=@aether/api",
+    "db:seed": "npm run prisma:seed --workspace=@aether/api"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
