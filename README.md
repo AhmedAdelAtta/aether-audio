@@ -18,6 +18,19 @@ The project demonstrates the development of a complete digital commerce experien
 
 AETHER was developed in two major phases.
 
+## Project Status
+
+AETHER Audio v2.0.0 is a completed full-stack portfolio project.
+
+The storefront, administration dashboard, REST API and database
+are available for local installation and evaluation.
+
+Production Docker builds have been verified. Public full-stack
+hosting is currently outside the project scope.
+
+Follow the Getting Started instructions to run the complete
+platform locally.
+
 ### Phase I — Storefront Experience
 
 Development of a responsive, visually immersive e-commerce storefront featuring interactive product visualization, product configuration, comparison and a simulated shopping experience.
