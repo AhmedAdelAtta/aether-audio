@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <meta name="theme-color" content="#111111" />
+
+    <title>AETHER Audio — Sound, Without Limits.</title>
+
+    <meta
+      name="description"
+      content="Discover AETHER Audio, an interactive premium audio concept featuring real-time 3D headphone customization, immersive product experiences and intelligent product comparison."
+    />
+
+    <meta name="author" content="Ahmed Adel" />
+
+    <meta property="og:type" content="website" />
+
+    <meta property="og:title" content="AETHER Audio — Sound, Without Limits." />
+
+    <meta
+      property="og:description"
+      content="An interactive audio commerce concept built with React, TypeScript and real-time 3D technology."
+    />
+
+    <meta property="og:site_name" content="AETHER Audio" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #111111;
+      }
+
+      #initial-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        min-height: 100dvh;
+        background: #111111;
+        color: #f4f3ee;
+        opacity: 1;
+        visibility: visible;
+        transition:
+          opacity 0.3s ease,
+          visibility 0.3s ease;
+      }
+
+      #initial-loader[data-state='hidden'] {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .initial-loader-content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 28px;
+        padding: 32px;
+      }
+
+      .initial-loader-brand {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        font-family: Arial, sans-serif;
+        font-size: 22px;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0.18em;
+        opacity: 1;
+      }
+
+      .initial-loader-symbol {
+        width: 25px;
+        height: 25px;
+        flex-shrink: 0;
+        color: #c4f552;
+      }
+
+      .initial-loader-track {
+        position: relative;
+        width: 120px;
+        height: 2px;
+        overflow: hidden;
+        border-radius: 2px;
+        background: #333333;
+      }
+
+      .initial-loader-progress {
+        position: absolute;
+        inset-block: 0;
+        left: 0;
+        width: 40%;
+        border-radius: inherit;
+        background: #c4f552;
+        animation: initial-loading 1.2s ease-in-out infinite;
+      }
+
+      .initial-loader-label {
+        color: #929292;
+        font-family: Arial, sans-serif;
+        font-size: 9px;
+        font-weight: 500;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        text-align: center;
+      }
+
+      .initial-loader-retry {
+        padding: 12px 24px;
+        border: 1px solid #c4f552;
+        border-radius: 4px;
+        background: transparent;
+        color: #c4f552;
+        font-family: Arial, sans-serif;
+        font-size: 12px;
+        cursor: pointer;
+      }
+
+      #initial-loader[data-state='error'] .initial-loader-track {
+        display: none;
+      }
+
+      @keyframes initial-loading {
+        from {
+          transform: translateX(-100%);
+        }
+
+        to {
+          transform: translateX(350%);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #initial-loader {
+          transition: none;
+        }
+
+        .initial-loader-progress {
+          animation: none;
+          left: 30%;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="root"></div>
+
+    <div id="initial-loader" data-state="loading" role="status" aria-live="polite">
+      <div class="initial-loader-content">
+        <div class="initial-loader-brand" aria-hidden="true">
+          <svg
+            class="initial-loader-symbol"
+            viewBox="0 0 100 100"
+            fill="currentColor"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <polygon points="0,100 43,0 57,0 100,100 78,100 50,30 22,100" />
+            <rect x="34" y="83" width="32" height="17" />
+          </svg>
+
+          <span>AETHER</span>
+        </div>
+
+        <div class="initial-loader-track" aria-hidden="true">
+          <span class="initial-loader-progress"></span>
+        </div>
+
+        <span id="initial-loader-label" class="initial-loader-label"> Loading experience </span>
+
+        <button id="initial-loader-retry" class="initial-loader-retry" type="button" hidden>
+          Reload page
+        </button>
+      </div>
+    </div>
+
+    <noscript>
+      <style>
+        #initial-loader {
+          display: none;
+        }
+      </style>
+
+      <p style="color: white; padding: 32px">
+        AETHER Audio requires JavaScript to run. Please enable JavaScript in your browser.
+      </p>
+    </noscript>
+
+    <script>
+      ;(() => {
+        const loader = document.getElementById('initial-loader')
+        const label = document.getElementById('initial-loader-label')
+        const retry = document.getElementById('initial-loader-retry')
+
+        let timeout
+
+        function startTimeout() {
+          window.clearTimeout(timeout)
+
+          timeout = window.setTimeout(() => {
+            if (loader.dataset.state !== 'loading') return
+
+            loader.dataset.state = 'error'
+            label.textContent = 'Loading is taking longer than expected'
+            retry.hidden = false
+          }, 20000)
+        }
+
+        function showLoader() {
+          if (loader.dataset.state === 'loading' || loader.dataset.state === 'error') {
+            return
+          }
+
+          loader.dataset.state = 'loading'
+          loader.removeAttribute('aria-hidden')
+          label.textContent = 'Loading experience'
+          retry.hidden = true
+
+          startTimeout()
+        }
+
+        function hideLoader() {
+          window.clearTimeout(timeout)
+
+          loader.dataset.state = 'hidden'
+          loader.setAttribute('aria-hidden', 'true')
+          retry.hidden = true
+        }
+
+        window.addEventListener('aether:loader', (event) => {
+          if (event.detail === true) {
+            showLoader()
+          } else if (event.detail === false) {
+            hideLoader()
+          }
+        })
+
+        retry.addEventListener('click', () => {
+          window.location.reload()
+        })
+
+        startTimeout()
+      })()
+    </script>
+
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

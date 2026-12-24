@@ -1,0 +1,17 @@
+[
+  {
+    "id": "aether-one",
+    "tagline": "Sound, without limits.",
+    "description": "An uncompromising wireless listening experience, combining precision acoustics, adaptive noise cancellation and timeless industrial design."
+  },
+  {
+    "id": "aether-pro",
+    "tagline": "Precision in every detail.",
+    "description": "Reference-grade headphones designed for critical listening, exceptional accuracy and long studio sessions."
+  },
+  {
+    "id": "aether-air",
+    "tagline": "Less weight. More feeling.",
+    "description": "Compact wireless earbuds engineered for immersive sound, effortless portability and everyday listening."
+  }
+]

@@ -1,0 +1,201 @@
+.viewer {
+  position: relative;
+  width: 100%;
+  height: clamp(380px, 50vw, 680px);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: #222326;
+}
+
+.viewer canvas {
+  display: block;
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.viewer canvas:active {
+  cursor: grabbing;
+}
+
+.instructions {
+  position: absolute;
+  bottom: var(--space-6);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: var(--radius-full);
+  background-color: rgb(16 16 16 / 80%);
+  color: var(--color-titanium);
+  font-size: var(--text-xs);
+  text-align: center;
+  pointer-events: none;
+}
+
+.fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+@media (max-width: 600px) {
+  .viewer {
+    height: 400px;
+  }
+
+  .instructions {
+    bottom: var(--space-4);
+  }
+}
+
+.cameraToolbar {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: var(--radius-md);
+  background: rgb(16 16 16 / 85%);
+}
+
+.cameraToolbar button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-titanium);
+  font-size: var(--text-xs);
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast);
+}
+
+.cameraToolbar button:hover {
+  background-color: var(--color-graphite);
+  color: var(--color-accent);
+}
+
+@media (max-width: 480px) {
+  .cameraToolbar {
+    top: var(--space-3);
+    right: var(--space-3);
+  }
+}
+
+.modelLoader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 240px;
+  color: #f4f3ee;
+  pointer-events: none;
+  user-select: none;
+}
+
+.modelLoaderBrand {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+}
+
+.modelLoaderTrack {
+  position: relative;
+  width: 100px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #444;
+}
+
+.modelLoaderTrack span {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 40%;
+  background: #c4f552;
+  animation: modelLoading 1.2s ease-in-out infinite;
+}
+
+.modelLoaderLabel {
+  color: #aaa;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@keyframes modelLoading {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(350%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modelLoaderTrack span {
+    animation: none;
+    left: 30%;
+  }
+}
+
+/* Fullscreen 3D experience */
+
+.viewer:fullscreen {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #222326;
+}
+
+.viewer:fullscreen::backdrop {
+  background: #222326;
+}
+
+.viewer:fullscreen .cameraToolbar {
+  z-index: 10;
+}
+
+.viewer:fullscreen .instructions {
+  z-index: 10;
+}
+
+.cameraToolbar button[aria-pressed='true'] {
+  border-color: var(--color-lime, #c4f552);
+  color: var(--color-lime, #c4f552);
+}
+
+.fullscreenError {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  z-index: 20;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 999px;
+  background: rgb(17 17 17 / 90%);
+  color: #ffffff;
+  font-size: 0.75rem;
+  text-align: center;
+}
