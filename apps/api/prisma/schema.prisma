@@ -86,11 +86,12 @@ model Product {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  category       Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  variants       ProductVariant[]
-  specifications ProductSpecification[]
-  media          ProductMedia[]
-  modelAssets    ModelAsset[]
+  category           Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  variants           ProductVariant[]
+  specifications     ProductSpecification[]
+  media              ProductMedia[]
+  modelAssets        ModelAsset[]
+  homepageSelections HomepageContent[]
 
   @@index([categoryId, status])
   @@index([status, sortOrder])
@@ -348,4 +349,92 @@ model AdministratorSession {
   @@index([administratorId, revokedAt])
   @@index([expiresAt])
   @@map("administrator_sessions")
+}
+
+// ======================================================
+// HOMEPAGE CONTENT
+// ======================================================
+
+model HomepageContent {
+  id                Int     @id @default(1)
+  flagshipProductId String? @db.Uuid
+
+  // Hero
+  heroEyebrow       String @default("") @db.VarChar(120)
+  heroHeadlineLine1 String @default("Sound,") @db.VarChar(80)
+  heroHeadlineLine2 String @default("without") @db.VarChar(80)
+  heroHeadlineLine3 String @default("limits.") @db.VarChar(80)
+  heroDescription   String @default("Immersive sound. Adaptive noise cancellation. Uncompromising design.")
+  heroImageUrl      String @default("/assets/products/aether-one/aether-one-hero.png")
+  heroImageAlt      String @default("AETHER ONE graphite headphones with satin metallic earcups")
+  heroPrimaryCta    String @default("") @db.VarChar(120)
+  heroSecondaryCta  String @default("Customize") @db.VarChar(120)
+
+  // Performance
+  performanceHeading String @default("Performance without compromise.")
+  performanceCta     String @default("Explore the technology") @db.VarChar(120)
+
+  // Craftsmanship
+  craftsmanshipLabel       String @default("Craftsmanship") @db.VarChar(120)
+  craftsmanshipHeading     String @default("Every detail, considered.")
+  craftsmanshipDescription String @default("Satin-finished metal, carefully machined surfaces and soft memory-foam cushions. Designed to feel as refined as they sound.")
+  craftsmanshipImageUrl    String @default("/assets/products/aether-one/aether-one-detail.png")
+  craftsmanshipImageAlt    String @default("Detailed view of the AETHER ONE metal housing and leather cushion")
+  craftsmanshipCta         String @default("Discover our engineering") @db.VarChar(120)
+
+  // Immersion
+  immersionLabel       String @default("Immersion") @db.VarChar(120)
+  immersionHeading     String @default("Hear everything. Feel nothing else.")
+  immersionDescription String @default("Adaptive noise cancellation creates space for what matters. From busy journeys to quiet moments, listening becomes your own experience.")
+  immersionImageUrl    String @default("/assets/products/aether-one/aether-one-lifestyle.png")
+  immersionImageAlt    String @default("A listener wearing AETHER ONE headphones in a modern interior")
+  immersionCta         String @default("") @db.VarChar(120)
+
+  // Listening experience
+  listeningEyebrow     String @default("Adaptive noise cancellation") @db.VarChar(120)
+  listeningHeading     String @default("Your world.")
+  listeningHighlight   String @default("Your volume.")
+  listeningDescription String @default("Explore how adjusting the noise filter can change the listening experience, from awareness to focused immersion.")
+
+  // Studio
+  studioEyebrow   String @default("AETHER Studio") @db.VarChar(120)
+  studioHeading   String @default("Make it")
+  studioHighlight String @default("unmistakably yours.")
+  studioCta       String @default("Enter AETHER Studio") @db.VarChar(120)
+
+  // Collection
+  collectionEyebrow     String @default("The collection") @db.VarChar(120)
+  collectionHeading     String @default("Different by design.")
+  collectionDescription String @default("Explore our collection and find the sound that feels like you.")
+  collectionCta         String @default("View collection") @db.VarChar(120)
+
+  // Closing
+  closingHeading     String @default("Find your")
+  closingHighlight   String @default("AETHER.")
+  closingDescription String @default("Compare the collection and discover the sound that suits you.")
+  closingCta         String @default("Compare models") @db.VarChar(120)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  flagshipProduct Product? @relation(fields: [flagshipProductId], references: [id], onDelete: SetNull)
+
+  @@map("homepage_content")
+}
+
+// ======================================================
+// STOREFRONT SETTINGS
+// ======================================================
+
+model StorefrontSettings {
+  id             Int      @id @default(1)
+  brandName      String   @default("AETHER Audio") @db.VarChar(120)
+  brandTagline   String   @default("Sound, without limits.") @db.VarChar(255)
+  seoTitle       String   @default("AETHER Audio — Sound, without limits.") @db.VarChar(160)
+  seoDescription String   @default("Discover premium audio, precision engineering and uncompromising design with AETHER Audio.")
+  footerText     String   @default("Fictional brand. Interactive concept project.")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("storefront_settings")
 }

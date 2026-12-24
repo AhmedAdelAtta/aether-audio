@@ -3,6 +3,7 @@
   color: var(--color-obsidian);
   color-scheme: light;
   padding-block: var(--section-spacing);
+  /* scroll-margin-top: 100px; */
 }
 
 .heading {

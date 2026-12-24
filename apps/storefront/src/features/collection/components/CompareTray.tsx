@@ -1,17 +1,18 @@
-import { ArrowUpRight, X } from 'lucide-react'
+import { ArrowUpRight, X, ImageOff } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Link } from 'react-router'
 
-import { productMedia } from '@/data/productMedia'
-import type { Product, ProductId } from '@/types/product'
+import type { CatalogueProductSummary } from '@aether/shared'
+
+import { resolveAssetUrl } from '@/services/api'
 
 import { MAX_COMPARE_PRODUCTS, MIN_COMPARE_PRODUCTS } from '../utils/collection'
 
 import styles from './CompareTray.module.css'
 
 interface CompareTrayProps {
-  products: Product[]
-  onRemove: (productId: ProductId) => void
+  products: CatalogueProductSummary[]
+  onRemove: (productSlug: string) => void
   onClear: () => void
 }
 
@@ -21,7 +22,7 @@ export default function CompareTray({ products, onRemove, onClear }: CompareTray
   const canCompare = products.length >= MIN_COMPARE_PRODUCTS
 
   const comparisonUrl = `/compare?${new URLSearchParams({
-    products: products.map((product) => product.id).join(','),
+    products: products.map((product) => product.slug).join(','),
   }).toString()}`
 
   return (
@@ -51,7 +52,16 @@ export default function CompareTray({ products, onRemove, onClear }: CompareTray
         <div className={styles.products}>
           {products.map((product) => (
             <div className={styles.product} key={product.id}>
-              <img src={productMedia[product.id].src} alt="" width={48} height={48} />
+              {product.primaryImage?.url ? (
+                <img
+                  src={resolveAssetUrl(product.primaryImage.url)}
+                  alt=""
+                  width={48}
+                  height={48} decoding="async"
+                />
+              ) : (
+                <ImageOff size={32} strokeWidth={1} aria-hidden="true" />
+              )}
 
               <span>{product.name}</span>
 
@@ -59,7 +69,7 @@ export default function CompareTray({ products, onRemove, onClear }: CompareTray
                 type="button"
                 className={styles.remove}
                 aria-label={`Remove ${product.name} from comparison`}
-                onClick={() => onRemove(product.id)}
+                onClick={() => onRemove(product.slug)}
               >
                 <X size={15} aria-hidden="true" />
               </button>

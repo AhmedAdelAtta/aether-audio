@@ -199,7 +199,7 @@ export async function seedCatalogue(prisma: PrismaClient): Promise<void> {
                   previousReservedQuantity: 0,
                   resultingReservedQuantity: 0,
                   reference: 'INITIAL_SEED',
-                  reason: 'Initial development inventory',
+                  reason: 'Initial catalogue inventory',
                 },
               });
             }

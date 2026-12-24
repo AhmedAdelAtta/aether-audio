@@ -165,3 +165,165 @@ body {
   background-color: #c5f547;
   color: #111111;
 }
+
+/* ==========================================
+   AETHER Admin — Global Form Standards
+   ========================================== */
+
+:root {
+  --admin-control-height: 40px;
+  --admin-control-radius: 8px;
+  --admin-control-padding: 12px;
+  --admin-field-gap: 8px;
+}
+
+/* Native dropdowns
+   Excludes dropdowns with their own custom arrow,
+   such as the updated Inventory page.
+*/
+
+select:not(.appearance-none):not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+
+  height: var(--admin-control-height);
+  min-height: var(--admin-control-height);
+
+  padding-left: var(--admin-control-padding);
+  padding-right: 40px;
+
+  border: 1px solid var(--input);
+  border-radius: var(--admin-control-radius);
+
+  background-color: var(--background);
+  color: var(--foreground);
+
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px 16px;
+
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+
+  cursor: pointer;
+  outline: none;
+
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+select:not(.appearance-none):not([multiple]):hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--foreground) 25%, var(--input));
+}
+
+select:not(.appearance-none):not([multiple]):focus-visible {
+  border-color: var(--ring);
+
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 20%, transparent);
+}
+
+/* Shadcn dropdowns */
+
+[data-slot='select-trigger']:not([data-size='sm']) {
+  height: var(--admin-control-height);
+  min-height: var(--admin-control-height);
+
+  padding-left: var(--admin-control-padding);
+  padding-right: var(--admin-control-padding);
+
+  border-radius: var(--admin-control-radius);
+
+  font-size: 14px;
+  gap: 12px;
+}
+
+[data-slot='select-trigger'] > svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+[data-slot='select-content'] {
+  border-radius: var(--admin-control-radius);
+}
+
+[data-slot='select-item'] {
+  min-height: 36px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  font-size: 14px;
+}
+
+/* Text and number inputs */
+
+input[data-slot='input']:not([type='checkbox']):not([type='radio']):not([type='file']):not(
+    [type='color']
+  ):not([type='hidden']) {
+  height: var(--admin-control-height);
+  min-height: var(--admin-control-height);
+
+  border-radius: var(--admin-control-radius);
+  font-size: 14px;
+}
+
+/* Textareas */
+
+textarea {
+  min-height: 96px;
+  border-radius: var(--admin-control-radius);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Form labels with nested controls */
+
+label:has(> select:not([multiple])),
+label:has(> span:first-child):has(
+    > input:not([type='checkbox']):not([type='radio']):not([type='hidden'])
+  ),
+label:has(> textarea),
+label:has(> [data-slot='select-trigger']) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--admin-field-gap);
+  min-width: 0;
+}
+
+label:has(> select) > span:first-child,
+label:has(> input) > span:first-child,
+label:has(> textarea) > span:first-child {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+/* Dropdowns and controls in disabled state */
+
+select:disabled,
+[data-slot='select-trigger']:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Responsive dialogs */
+
+[data-slot='dialog-content'] {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  border-radius: 12px;
+}
+
+/* Prevent long dropdown values from overflowing */
+
+[data-slot='select-value'] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

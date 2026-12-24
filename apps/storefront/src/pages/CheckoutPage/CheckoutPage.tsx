@@ -18,9 +18,7 @@ import { Link, useNavigate } from 'react-router'
 
 import { ButtonLink } from '@/components/ui/Button/Button'
 
-import { finishes, getProductById, materials } from '@/data/products'
-
-import { getProductFinishMedia } from '@/data/productFinishMedia'
+import useResolvedBag, { resolveBagItems } from '@/hooks/useResolvedBag'
 import { formatPrice } from '@/lib/format'
 import { useBagStore } from '@/stores/useBagStore'
 
@@ -98,7 +96,15 @@ const requiredInformationFields: (keyof CheckoutInformation)[] = [
 export default function CheckoutPage() {
   const navigate = useNavigate()
 
-  const items = useBagStore((state) => state.items)
+  const {
+    items,
+    storedItems,
+    isLoading,
+    error: bagError,
+    retry,
+    hasUnavailableItems,
+  } = useResolvedBag()
+
   const clearBag = useBagStore((state) => state.clearBag)
 
   const reducedMotion = useReducedMotion()
@@ -110,7 +116,7 @@ export default function CheckoutPage() {
   const [deliveryMethodId, setDeliveryMethodId] = useState<DeliveryMethodId>('standard')
 
   const [error, setError] = useState('')
-
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const hasNavigated = useRef(false)
   const hasPlacedOrder = useRef(false)
@@ -121,16 +127,6 @@ export default function CheckoutPage() {
     deliveryMethods.find((method) => method.id === deliveryMethodId) ?? deliveryMethods[0]
 
   const totals = getBagTotals(items, deliveryMethod.price)
-
-  const hasUnavailableItems = items.some((item) => {
-    const product = getProductById(item.productId)
-
-    return (
-      !product ||
-      !product.finishes.includes(item.finishId) ||
-      !product.materials.includes(item.materialId)
-    )
-  })
 
   useEffect(() => {
     if (hasNavigated.current) {
@@ -154,8 +150,10 @@ export default function CheckoutPage() {
     setStep(nextStep)
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    if (isSubmitting || hasPlacedOrder.current) return
 
     setError('')
 
@@ -164,7 +162,6 @@ export default function CheckoutPage() {
 
       if (hasMissingFields) {
         setError('Please complete all required fields before continuing.')
-
         return
       }
 
@@ -177,30 +174,103 @@ export default function CheckoutPage() {
       return
     }
 
-    if (items.length === 0 || hasUnavailableItems || hasPlacedOrder.current) {
+    if (storedItems.length > 0 && (isLoading || bagError)) {
+      return (
+        <section className={styles.page}>
+          <div className="container">
+            <div className={styles.empty}>
+              <Package size={48} strokeWidth={1.2} />
+
+              <h1>{bagError ? 'Unable to verify your bag.' : 'Updating your order.'}</h1>
+
+              <p>
+                {bagError
+                  ? 'Current prices could not be verified.'
+                  : 'Checking current prices and availability.'}
+              </p>
+
+              {bagError && (
+                <button type="button" className={styles.primaryButton} onClick={retry}>
+                  Try again
+                </button>
+              )}
+
+              <ButtonLink to="/bag">
+                Return to bag
+                <ArrowUpRight size={18} />
+              </ButtonLink>
+            </div>
+          </div>
+        </section>
+      )
+    }
+
+    if (items.length === 0 || hasUnavailableItems || isLoading || bagError) {
       return
     }
 
-    const receipt = createOrderReceipt(items, deliveryMethod)
+    setIsSubmitting(true)
 
-    if (!receipt) {
-      setError('Unable to complete this order. Please review your selections.')
+    try {
+      const latestItems = await resolveBagItems(storedItems)
 
-      return
+      if (useBagStore.getState().items !== storedItems) {
+        setError('Your bag has changed. Please review your selections.')
+        retry()
+        return
+      }
+
+      if (latestItems.some((item) => !item.isPurchasable)) {
+        setError('Some configurations are no longer available.')
+        retry()
+        return
+      }
+
+      const pricesChanged = latestItems.some((item) => {
+        const previous = items.find((entry) => entry.id === item.id)
+
+        return (
+          !previous ||
+          previous.variantId !== item.variantId ||
+          previous.unitPrice !== item.unitPrice ||
+          previous.currency !== item.currency ||
+          previous.quantity !== item.quantity
+        )
+      })
+
+      if (pricesChanged) {
+        setError(
+          'Product prices or configurations have changed. Please review your updated order before continuing.',
+        )
+
+        retry()
+        return
+      }
+
+      const receipt = createOrderReceipt(latestItems, deliveryMethod)
+
+      if (!receipt) {
+        setError('Unable to complete this order. Please review your selections.')
+        return
+      }
+
+      hasPlacedOrder.current = true
+
+      const wasSaved = saveOrderReceipt(receipt)
+
+      setInformation(initialCheckoutInformation)
+
+      clearBag()
+
+      navigate(`/order-confirmation/${receipt.reference}`, {
+        replace: true,
+        state: wasSaved ? null : { receipt },
+      })
+    } catch {
+      setError('Unable to verify current prices and availability. Please try again.')
+    } finally {
+      setIsSubmitting(false)
     }
-
-    hasPlacedOrder.current = true
-
-    const wasSaved = saveOrderReceipt(receipt)
-
-    setInformation(initialCheckoutInformation)
-
-    clearBag()
-
-    navigate(`/order-confirmation/${receipt.reference}`, {
-      replace: true,
-      state: wasSaved ? null : { receipt },
-    })
   }
 
   const transition = {
@@ -585,33 +655,27 @@ export default function CheckoutPage() {
                         </Link>
                       </div>
 
-                      {items.map((item) => {
-                        const product = getProductById(item.productId)
+                      {items.map((item) => (
+                        <article key={item.id} className={styles.reviewItem}>
+                          {item.imageUrl && (
+                            <img src={item.imageUrl} alt={item.imageAlt} loading="lazy" decoding="async" />
+                          )}
 
-                        if (!product) return null
+                          <div className={styles.reviewItemInfo}>
+                            <h4>{item.productName}</h4>
 
-                        const media = getProductFinishMedia(product.id, item.finishId)
+                            <p>
+                              {item.finishName}
+                              {' / '}
+                              {item.materialName}
+                            </p>
 
-                        return (
-                          <article key={item.id} className={styles.reviewItem}>
-                            <img src={media.src} alt={media.alt} loading="lazy" />
+                            <small>Quantity: {item.quantity}</small>
+                          </div>
 
-                            <div className={styles.reviewItemInfo}>
-                              <h4>{product.name}</h4>
-
-                              <p>
-                                {finishes[item.finishId].name}
-                                {' / '}
-                                {materials[item.materialId].name}
-                              </p>
-
-                              <small>Quantity: {item.quantity}</small>
-                            </div>
-
-                            <strong>{formatPrice(getBagItemTotal(item))}</strong>
-                          </article>
-                        )
-                      })}
+                          <strong>{formatPrice(getBagItemTotal(item), item.currency)}</strong>
+                        </article>
+                      ))}
                     </div>
 
                     <div className={styles.paymentNotice}>
@@ -656,12 +720,14 @@ export default function CheckoutPage() {
                     </button>
                   )}
 
-                  <button type="submit" className={styles.primaryButton}>
-                    {step === 'information' && 'Continue to delivery'}
-
-                    {step === 'delivery' && 'Review order'}
-
-                    {step === 'review' && `Place demo order — ${formatPrice(totals.total)}`}
+                  <button type="submit" className={styles.primaryButton} disabled={isSubmitting}>
+                    {isSubmitting
+                      ? 'Verifying order...'
+                      : step === 'information'
+                        ? 'Continue to delivery'
+                        : step === 'delivery'
+                          ? 'Review order'
+                          : `Place demo order — ${formatPrice(totals.total)}`}
 
                     <ArrowRight size={18} />
                   </button>

@@ -20,22 +20,30 @@ async function main(): Promise<void> {
 
   const lastName = process.env.ADMIN_LAST_NAME?.trim() || 'Administrator';
 
-  if (process.env.NODE_ENV !== 'development') {
-    throw new Error('This bootstrap script is restricted to development.');
-  }
-
   if (!databaseUrl) {
     throw new Error('DATABASE_URL is required.');
   }
 
   const database = new URL(databaseUrl);
 
-  if (
-    !['localhost', '127.0.0.1', '[::1]'].includes(database.hostname) ||
-    database.pathname !== '/aether_audio'
-  ) {
+  const isLocalDevelopment =
+    process.env.NODE_ENV === 'development' &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(database.hostname) &&
+    database.pathname === '/aether_audio';
+
+  const isProductionBootstrap =
+    process.env.NODE_ENV === 'production' &&
+    process.env.ALLOW_PRODUCTION_ADMIN_CREATE === 'true';
+
+  if (!isLocalDevelopment && !isProductionBootstrap) {
     throw new Error(
-      'Administrator bootstrap requires the local AETHER database.',
+      'Administrator creation requires local development or explicit production bootstrap approval.',
+    );
+  }
+
+  if (email === 'admin@aether.demo') {
+    throw new Error(
+      'The demo administrator is reserved for local development.',
     );
   }
 

@@ -2,10 +2,13 @@ import { ArrowUpRight, Plus, RotateCcw } from 'lucide-react'
 
 import { ButtonLink } from '@/components/ui/Button/Button'
 import Reveal from '@/components/ui/Reveal/Reveal'
+import PageLoader from '@/components/ui/PageLoader/PageLoader'
 
 import ComparisonTable from '@/features/comparison/components/ComparisonTable/ComparisonTable'
 
 import useComparison from '@/features/comparison/hooks/useComparison'
+
+import { MIN_COMPARE_PRODUCTS } from '@/features/collection/utils/collection'
 
 import styles from './ComparePage.module.css'
 
@@ -16,12 +19,23 @@ export default function ComparePage() {
     visibleRows,
     differenceCount,
     differencesOnly,
+
+    catalogueCount,
+    selectedCount,
+    canAddProduct,
+
+    isLoading,
+    error,
+    retry,
+
     replaceProduct,
     addProduct,
     removeProduct,
     setDifferencesOnly,
     resetComparison,
   } = useComparison()
+
+  const canCompare = catalogueCount >= MIN_COMPARE_PRODUCTS
 
   return (
     <>
@@ -41,62 +55,115 @@ export default function ComparePage() {
         </div>
       </section>
 
-      <section className={styles.comparison} aria-label="Compare AETHER products">
+      <section
+        className={styles.comparison}
+        aria-label="Compare AETHER products"
+        aria-busy={isLoading}
+      >
         <div className={styles.container}>
           <div className={styles.toolbar}>
             <div className={styles.toolbarInfo}>
               <h2>Compare products.</h2>
 
               <p className={styles.summary} aria-live="polite">
-                {selectedProducts.length} products · {differenceCount}{' '}
-                {differenceCount === 1 ? 'difference' : 'differences'}
+                {isLoading
+                  ? 'Loading product comparison...'
+                  : error
+                    ? 'Comparison unavailable'
+                    : !canCompare
+                      ? `${catalogueCount} published products available`
+                      : `${selectedCount} products · ${differenceCount} ${
+                          differenceCount === 1 ? 'difference' : 'differences'
+                        }`}
               </p>
             </div>
 
-            <div className={styles.actions}>
-              <label className={styles.toggle}>
-                <input
-                  type="checkbox"
-                  checked={differencesOnly}
-                  onChange={(event) => setDifferencesOnly(event.target.checked)}
-                />
+            {!isLoading && !error && canCompare && (
+              <div className={styles.actions}>
+                <label className={styles.toggle}>
+                  <input
+                    type="checkbox"
+                    checked={differencesOnly}
+                    onChange={(event) => setDifferencesOnly(event.target.checked)}
+                  />
 
-                <span className={styles.switch} aria-hidden="true" />
+                  <span className={styles.switch} aria-hidden="true" />
 
-                <span>Differences only</span>
-              </label>
+                  <span>Differences only</span>
+                </label>
 
-              {availableProducts.map((product) => (
-                <button
-                  key={product.id}
-                  type="button"
-                  className={styles.addProduct}
-                  onClick={() => addProduct(product.id)}
-                >
-                  <Plus size={16} aria-hidden="true" />
-                  Add {product.name}
+                {canAddProduct &&
+                  availableProducts.map((product) => (
+                    <button
+                      key={product.id}
+                      type="button"
+                      className={styles.addProduct}
+                      onClick={() => addProduct(product.slug)}
+                    >
+                      <Plus size={16} aria-hidden="true" />
+                      Add {product.name}
+                    </button>
+                  ))}
+
+                <button type="button" className={styles.reset} onClick={resetComparison}>
+                  <RotateCcw size={16} aria-hidden="true" />
+                  Reset
                 </button>
-              ))}
-
-              <button type="button" className={styles.reset} onClick={resetComparison}>
-                <RotateCcw size={16} aria-hidden="true" />
-                Reset
-              </button>
-            </div>
+              </div>
+            )}
           </div>
 
-          <p className={styles.legend}>
-            <span className={styles.legendDot} aria-hidden="true" />
-            Specifications that differ between the selected products
-          </p>
+          {isLoading ? (
+            <PageLoader label="Loading comparison" />
+          ) : error ? (
+            <div
+              role="alert"
+              style={{
+                paddingBlock: '64px',
+                textAlign: 'center',
+              }}
+            >
+              <h3>Unable to load comparison.</h3>
 
-          <ComparisonTable
-            products={selectedProducts}
-            availableProducts={availableProducts}
-            rows={visibleRows}
-            onReplace={replaceProduct}
-            onRemove={removeProduct}
-          />
+              <p>{error}</p>
+
+              <button type="button" className={styles.addProduct} onClick={retry}>
+                <RotateCcw size={16} />
+                Try again
+              </button>
+            </div>
+          ) : !canCompare ? (
+            <div
+              style={{
+                paddingBlock: '64px',
+                textAlign: 'center',
+              }}
+            >
+              <h3>More products are coming.</h3>
+
+              <p>At least two published products are required for comparison.</p>
+
+              <ButtonLink to="/collection">
+                Explore collection
+                <ArrowUpRight size={18} />
+              </ButtonLink>
+            </div>
+          ) : (
+            <>
+              <p className={styles.legend}>
+                <span className={styles.legendDot} aria-hidden="true" />
+                Specifications that differ between the selected products
+              </p>
+
+              <ComparisonTable
+                products={selectedProducts}
+                availableProducts={availableProducts}
+                rows={visibleRows}
+                onReplace={replaceProduct}
+                onRemove={removeProduct}
+              />
+            </>
+          )}
         </div>
       </section>
 

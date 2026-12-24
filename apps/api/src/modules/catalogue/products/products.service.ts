@@ -39,9 +39,47 @@ export class ProductsService {
 
     const where = buildProductWhere(query, this.prisma);
 
-    const orderBy = buildProductOrderBy(query.sort);
-
     const skip = (page - 1) * limit;
+
+    const isPriceSort =
+      query.sort === 'price-asc' || query.sort === 'price-desc';
+
+    if (isPriceSort) {
+      const records = await this.prisma.product.findMany({
+        where,
+        select: productSummarySelect,
+      });
+
+      const products = records.map(mapProductSummary);
+
+      const direction = query.sort === 'price-asc' ? 1 : -1;
+
+      products.sort(
+        (a, b) =>
+          direction * (a.defaultVariantPrice - b.defaultVariantPrice) ||
+          a.id.localeCompare(b.id),
+      );
+
+      const total = products.length;
+      const totalPages = Math.ceil(total / limit);
+
+      return {
+        data: products.slice(skip, skip + limit),
+
+        meta: {
+          page,
+          limit,
+          total,
+          totalPages,
+
+          hasNextPage: page < totalPages,
+
+          hasPreviousPage: page > 1 && totalPages > 0,
+        },
+      };
+    }
+
+    const orderBy = buildProductOrderBy(query.sort);
 
     const [products, total] = await this.prisma.$transaction(
       [

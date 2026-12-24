@@ -162,3 +162,30 @@
 .section {
   scroll-margin-top: 100px;
 }
+
+/* Light section button interaction */
+
+.section .content a {
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
+}
+
+.section .content a:hover,
+.section .content a:focus-visible {
+  background-color: #111111;
+  border-color: #111111;
+  color: #f2f1ea;
+}
+
+.section .content a:focus-visible {
+  outline: 2px solid #111111;
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section .content a {
+    transition: none;
+  }
+}

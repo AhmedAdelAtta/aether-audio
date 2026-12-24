@@ -282,3 +282,31 @@
     transition: none;
   }
 }
+
+/* Compact comparison spacing */
+
+.comparison {
+  padding-block: clamp(32px, 4vw, 64px);
+}
+
+.toolbar {
+  padding-bottom: 20px;
+}
+
+.legend {
+  margin: 16px 0 24px;
+}
+
+@media (max-height: 900px) and (min-width: 769px) {
+  .comparison {
+    padding-block: 32px;
+  }
+
+  .toolbar {
+    padding-bottom: 16px;
+  }
+
+  .legend {
+    margin: 12px 0 20px;
+  }
+}

@@ -213,6 +213,7 @@ const productSummaryProperties = {
   shortDescription: nullable(string),
   category: object(categorySummaryProperties),
   basePrice: price,
+  defaultVariantPrice: price,
   currency,
   priceRange: priceRangeSchema,
   isFeatured: boolean,

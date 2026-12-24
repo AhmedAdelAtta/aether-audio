@@ -7,13 +7,13 @@ import { media, modelAsset } from './media.data';
 
 import { getAssetUrl, getImageMetadata, getModelMetadata } from './asset.utils';
 
-interface StorefrontProduct {
+interface SeedProductContent {
   id: string;
   tagline: string;
   description: string;
 }
 
-function isStorefrontProduct(value: unknown): value is StorefrontProduct {
+function isSeedProductContent(value: unknown): value is SeedProductContent {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
@@ -27,18 +27,18 @@ function isStorefrontProduct(value: unknown): value is StorefrontProduct {
   );
 }
 
-async function getStorefrontProducts(): Promise<StorefrontProduct[]> {
+async function getSeedProductContents(): Promise<SeedProductContent[]> {
   const contentPath = resolve(
     process.cwd(),
-    'prisma/seeds/generated/product-content.json',
+    'prisma/seeds/product-content.json',
   );
 
   const raw = await readFile(contentPath, 'utf8');
 
   const content: unknown = JSON.parse(raw);
 
-  if (!Array.isArray(content) || !content.every(isStorefrontProduct)) {
-    throw new Error('Invalid exported storefront product content.');
+  if (!Array.isArray(content) || !content.every(isSeedProductContent)) {
+    throw new Error('Invalid product seed content.');
   }
 
   const requiredIds = ['aether-one', 'aether-pro', 'aether-air'];
@@ -47,14 +47,14 @@ async function getStorefrontProducts(): Promise<StorefrontProduct[]> {
     content.length !== requiredIds.length ||
     !requiredIds.every((id) => content.some((product) => product.id === id))
   ) {
-    throw new Error('Exported catalogue is missing required products.');
+    throw new Error('Product seed content is missing required products.');
   }
 
   return content;
 }
 
 export async function seedMedia(prisma: PrismaClient): Promise<void> {
-  const storefrontProducts = await getStorefrontProducts();
+  const seedProductContents = await getSeedProductContents();
 
   // Validate assets before opening the transaction.
 
@@ -71,7 +71,7 @@ export async function seedMedia(prisma: PrismaClient): Promise<void> {
     async (tx) => {
       console.log('Seeding product content...');
 
-      for (const source of storefrontProducts) {
+      for (const source of seedProductContents) {
         const product = await tx.product.findUnique({
           where: {
             slug: source.id,
@@ -161,6 +161,16 @@ export async function seedMedia(prisma: PrismaClient): Promise<void> {
         },
       });
 
+      const existingActiveModel = await tx.modelAsset.findFirst({
+        where: {
+          productId: product.id,
+          isActive: true,
+        },
+        select: {
+          id: true,
+        },
+      });
+
       await tx.modelAsset.upsert({
         where: {
           productId_version: {
@@ -179,11 +189,8 @@ export async function seedMedia(prisma: PrismaClient): Promise<void> {
           storageKey: modelAsset.storageKey,
           ...modelMetadata,
 
-          // Activate after verifying the
-          // existing configurator mappings.
-
-          isActive: false,
-          isConfiguratorReady: false,
+          isActive: product.isConfigurable && !existingActiveModel,
+          isConfiguratorReady: product.isConfigurable,
         },
       });
     },

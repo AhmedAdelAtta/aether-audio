@@ -18,4 +18,5 @@ export const envValidationSchema = Joi.object({
       scheme: ['postgresql', 'postgres'],
     })
     .required(),
+  ADMIN_ORIGINS: Joi.string().required(),
 });

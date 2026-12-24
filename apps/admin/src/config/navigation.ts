@@ -1,17 +1,13 @@
 import {
   LayoutDashboard,
-  ChartNoAxesCombined,
   Headphones,
   Layers,
   Palette,
   Boxes,
   Package,
-  ShoppingBag,
-  Users,
   Image,
   Box,
   PanelsTopLeft,
-  ShieldCheck,
   Settings,
 } from 'lucide-react'
 
@@ -37,13 +33,7 @@ export const navigation: NavigationGroup[] = [
         title: 'Overview',
         path: '/',
         icon: LayoutDashboard,
-        description: 'Monitor and manage your AETHER store.',
-      },
-      {
-        title: 'Analytics',
-        path: '/analytics',
-        icon: ChartNoAxesCombined,
-        description: 'Track store performance and sales insights.',
+        description: 'Catalogue and system overview.',
       },
     ],
   },
@@ -54,48 +44,31 @@ export const navigation: NavigationGroup[] = [
         title: 'Products',
         path: '/products',
         icon: Headphones,
-        description: 'Manage your product catalogue.',
+        description: 'Manage products, variants and specifications.',
       },
       {
         title: 'Categories',
         path: '/categories',
         icon: Layers,
-        description: 'Organize products into categories.',
+        description: 'Manage product categories.',
       },
       {
         title: 'Finishes',
         path: '/finishes',
         icon: Palette,
-        description: 'Manage available product finishes.',
+        description: 'Manage product colours and finishes.',
       },
       {
         title: 'Materials',
         path: '/materials',
         icon: Boxes,
-        description: 'Manage product materials and pricing.',
+        description: 'Manage product materials.',
       },
       {
         title: 'Inventory',
         path: '/inventory',
         icon: Package,
-        description: 'Track stock levels and product variants.',
-      },
-    ],
-  },
-  {
-    title: 'Commerce',
-    items: [
-      {
-        title: 'Orders',
-        path: '/orders',
-        icon: ShoppingBag,
-        description: 'Manage customer orders and fulfillment.',
-      },
-      {
-        title: 'Customers',
-        path: '/customers',
-        icon: Users,
-        description: 'View and manage customer information.',
+        description: 'Manage product stock and availability.',
       },
     ],
   },
@@ -106,19 +79,19 @@ export const navigation: NavigationGroup[] = [
         title: 'Media library',
         path: '/media',
         icon: Image,
-        description: 'Manage product images and digital assets.',
+        description: 'Manage product images and media.',
       },
       {
         title: '3D assets',
         path: '/3d-assets',
         icon: Box,
-        description: 'Manage compatible 3D product models.',
+        description: 'Manage product models.',
       },
       {
-        title: 'Storefront',
-        path: '/storefront',
+        title: 'Homepage',
+        path: '/homepage',
         icon: PanelsTopLeft,
-        description: 'Manage storefront content and presentation.',
+        description: 'Manage homepage content and featured products.',
       },
     ],
   },
@@ -126,26 +99,24 @@ export const navigation: NavigationGroup[] = [
     title: 'System',
     items: [
       {
-        title: 'Administrators',
-        path: '/administrators',
-        icon: ShieldCheck,
-        description: 'Manage administrative access and permissions.',
-      },
-      {
         title: 'Settings',
         path: '/settings',
         icon: Settings,
-        description: 'Configure platform settings.',
+        description: 'Manage storefront settings.',
       },
     ],
   },
 ]
 
-export function getNavigationItem(pathname: string) {
+export const navigationGroups = navigation
+
+export function getNavigationItem(
+  pathname: string,
+): { group: NavigationGroup; item: NavigationItem } | undefined {
   for (const group of navigation) {
     const item = group.items.find(
-      (entry) =>
-        entry.path === pathname || (entry.path !== '/' && pathname.startsWith(`${entry.path}/`)),
+      (item) =>
+        pathname === item.path || (item.path !== '/' && pathname.startsWith(`${item.path}/`)),
     )
 
     if (item) {

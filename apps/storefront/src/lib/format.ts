@@ -1,8 +1,6 @@
-const currencyFormatter = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-})
-
-export function formatPrice(amountInCents: number): string {
-  return currencyFormatter.format(amountInCents / 100)
+export function formatPrice(amountInCents: number, currency = 'USD'): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+  }).format(amountInCents / 100)
 }

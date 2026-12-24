@@ -1,19 +1,29 @@
+import { lazy } from 'react'
 import { Route, Routes } from 'react-router'
 
 import AppLayout from '@/components/layout/AppLayout/AppLayout'
-import BagPage from '@/pages/BagPage/BagPage'
-import CollectionPage from '@/pages/CollectionPage/CollectionPage'
-import HomePage from '@/pages/HomePage'
-import NotFoundPage from '@/pages/NotFoundPage'
-import ProductPage from '@/pages/ProductPage/ProductPage'
-import { lazy, Suspense } from 'react'
+
+const HomePage = lazy(() => import('@/pages/HomePage'))
+
+const CollectionPage = lazy(() => import('@/pages/CollectionPage/CollectionPage'))
+
+const ProductPage = lazy(() => import('@/pages/ProductPage/ProductPage'))
 
 const StudioPage = lazy(() => import('@/pages/StudioPage/StudioPage'))
-const ComparePage = lazy(() => import('@/pages/ComparePage/ComparePage'))
-const TechnologyPage = lazy(() => import('@/pages/TechnologyPage/TechnologyPage'))
-import CheckoutPage from '@/pages/CheckoutPage/CheckoutPage'
 
-import OrderConfirmationPage from '@/pages/OrderConfirmationPage/OrderConfirmationPage'
+const TechnologyPage = lazy(() => import('@/pages/TechnologyPage/TechnologyPage'))
+
+const ComparePage = lazy(() => import('@/pages/ComparePage/ComparePage'))
+
+const BagPage = lazy(() => import('@/pages/BagPage/BagPage'))
+
+const CheckoutPage = lazy(() => import('@/pages/CheckoutPage/CheckoutPage'))
+
+const OrderConfirmationPage = lazy(
+  () => import('@/pages/OrderConfirmationPage/OrderConfirmationPage'),
+)
+
+const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'))
 
 export default function AppRoutes() {
   return (
@@ -25,20 +35,7 @@ export default function AppRoutes() {
 
         <Route path="product/:slug" element={<ProductPage />} />
 
-        <Route
-          path="studio"
-          element={
-            <Suspense
-              fallback={
-                <section className="container shell-page">
-                  <p role="status">Loading AETHER Studio...</p>
-                </section>
-              }
-            >
-              <StudioPage />
-            </Suspense>
-          }
-        />
+        <Route path="studio" element={<StudioPage />} />
 
         <Route path="technology" element={<TechnologyPage />} />
 

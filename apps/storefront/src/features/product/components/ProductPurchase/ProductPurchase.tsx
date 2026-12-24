@@ -1,48 +1,49 @@
 import { useEffect, useRef, useState } from 'react'
-
 import { createPortal } from 'react-dom'
 
 import { ArrowUpRight, CheckCircle2, Minus, Plus, ShoppingBag } from 'lucide-react'
 
 import { Link } from 'react-router'
 
-import { finishes, materials } from '@/data/products'
-import { formatPrice } from '@/lib/format'
+import type { CatalogueProductDetail } from '@aether/shared'
 
-import type { Product } from '@/types/product'
+import { formatPrice } from '@/lib/format'
 
 import { useBagStore, MAX_BAG_ITEM_QUANTITY } from '@/stores/useBagStore'
 
-import useProductConfiguration from '@/hooks/useProductConfiguration'
+import type useCatalogueConfiguration from '@/hooks/useCatalogueConfiguration'
 
+import { catalogueApi } from '@/services/catalogue'
 import { ButtonLink } from '@/components/ui/Button/Button'
 
 import styles from './ProductPurchase.module.css'
 
 interface ProductPurchaseProps {
-  product: Product
+  product: CatalogueProductDetail
+  configuration: ReturnType<typeof useCatalogueConfiguration>
 }
 
-export default function ProductPurchase({ product }: ProductPurchaseProps) {
+export default function ProductPurchase({ product, configuration }: ProductPurchaseProps) {
   const {
+    selectedVariant,
     finishId,
     materialId,
-    configuration,
+    availableFinishes,
+    availableMaterials,
     configurationQuery,
-    unitPrice,
+    getMaterialVariant,
     setFinish,
     setMaterial,
-  } = useProductConfiguration(product)
+  } = configuration
 
   const [requestedQuantity, setRequestedQuantity] = useState(1)
-
   const [feedback, setFeedback] = useState('')
-
   const [feedbackSuccess, setFeedbackSuccess] = useState(false)
-
   const [showMobileBar, setShowMobileBar] = useState(false)
+  const [isAdding, setIsAdding] = useState(false)
 
   const purchaseButtonRef = useRef<HTMLButtonElement>(null)
+  const addingRef = useRef(false)
 
   const addItem = useBagStore((state) => state.addItem)
 
@@ -50,7 +51,7 @@ export default function ProductPurchase({ product }: ProductPurchaseProps) {
     (state) =>
       state.items.find(
         (item) =>
-          item.productId === product.id &&
+          item.productId === product.slug &&
           item.finishId === finishId &&
           item.materialId === materialId,
       )?.quantity ?? 0,
@@ -60,24 +61,91 @@ export default function ProductPurchase({ product }: ProductPurchaseProps) {
 
   const quantity = Math.min(requestedQuantity, Math.max(1, availableQuantity))
 
+  const unitPrice = selectedVariant?.price ?? 0
+  const currency = selectedVariant?.currency ?? product.currency
+
   const totalPrice = unitPrice * quantity
 
-  const canAdd = availableQuantity > 0
+  const canAdd =
+    Boolean(selectedVariant?.isPurchasable) &&
+    currency === 'USD' &&
+    availableQuantity > 0 &&
+    !isAdding
 
-  function handleAddToBag() {
-    const added = addItem(configuration, quantity)
+  function money(value: number) {
+    return formatPrice(value, currency)
+  }
 
-    if (added === 0) {
-      setFeedbackSuccess(false)
+  function getButtonLabel() {
+    if (isAdding) return 'Checking availability...'
 
-      setFeedback('Unable to add more units of this configuration.')
-
-      return
+    if (!selectedVariant?.isPurchasable) {
+      return 'Currently unavailable'
     }
 
-    setFeedbackSuccess(true)
+    if (currency !== 'USD') {
+      return 'Currency not supported'
+    }
 
-    setFeedback(`${added} × ${product.name} added to your bag.`)
+    if (availableQuantity <= 0) {
+      return 'Maximum quantity reached'
+    }
+
+    return `Add to bag — ${money(totalPrice)}`
+  }
+
+  async function handleAddToBag() {
+    if (!canAdd || !selectedVariant || addingRef.current) return
+
+    addingRef.current = true
+
+    setIsAdding(true)
+    setFeedback('')
+    setFeedbackSuccess(false)
+
+    try {
+      const result = await catalogueApi.configure(product.slug, {
+        finishSlug: finishId,
+        materialSlug: materialId,
+        quantity: existingQuantity + quantity,
+      })
+
+      if (!result.canPurchase) {
+        setFeedback('The requested quantity is currently unavailable.')
+        return
+      }
+
+      if (
+        result.unitPrice !== unitPrice ||
+        result.currency !== currency ||
+        result.variant.id !== selectedVariant.id
+      ) {
+        setFeedback('This configuration has changed. Refresh the page to see the latest price.')
+        return
+      }
+
+      const added = addItem(
+        {
+          productId: product.slug,
+          finishId,
+          materialId,
+        },
+        quantity,
+      )
+
+      if (added === 0) {
+        setFeedback('Unable to add more units of this configuration.')
+        return
+      }
+
+      setFeedbackSuccess(true)
+      setFeedback(`${added} × ${product.name} added to your bag.`)
+    } catch {
+      setFeedback('Unable to verify availability. Please try again.')
+    } finally {
+      addingRef.current = false
+      setIsAdding(false)
+    }
   }
 
   function changeQuantity(value: number) {
@@ -85,6 +153,8 @@ export default function ProductPurchase({ product }: ProductPurchaseProps) {
 
     setFeedback('')
   }
+
+  const hasVariant = Boolean(selectedVariant)
 
   useEffect(() => {
     const button = purchaseButtonRef.current
@@ -111,40 +181,48 @@ export default function ProductPurchase({ product }: ProductPurchaseProps) {
 
         setShowMobileBar(sectionVisible && !buttonVisible)
       },
-      {
-        threshold: 0,
-      },
+      { threshold: 0 },
     )
 
     observer.observe(button)
     observer.observe(section)
 
     return () => observer.disconnect()
-  }, [])
+  }, [hasVariant])
+
+  if (!selectedVariant) {
+    return (
+      <div className={styles.purchase}>
+        <p className={styles.description}>{product.description}</p>
+
+        <p role="status">This product currently has no available configurations.</p>
+      </div>
+    )
+  }
 
   return (
     <div className={styles.purchase}>
       <p className={styles.price} aria-live="polite" aria-atomic="true">
-        {formatPrice(unitPrice)}
+        {money(unitPrice)}
       </p>
 
-      <p className={styles.description}>{product.description}</p>
+      <p className={styles.description}>{product.description ?? product.shortDescription}</p>
 
       <div className={styles.options}>
-        <fieldset className={styles.fieldset}>
-          <legend>Finish — {finishes[finishId].name}</legend>
+        <fieldset className={styles.fieldset} disabled={isAdding}>
+          <legend>Finish — {selectedVariant.finish.name}</legend>
 
           <div className={styles.finishes}>
-            {product.finishes.map((id) => (
-              <label key={id} className={styles.finishOption}>
+            {availableFinishes.map((finish) => (
+              <label key={finish.id} className={styles.finishOption}>
                 <input
                   type="radio"
                   name={`${product.id}-finish`}
-                  value={id}
-                  checked={finishId === id}
-                  aria-label={finishes[id].name}
+                  value={finish.slug}
+                  checked={finishId === finish.slug}
+                  aria-label={finish.name}
                   onChange={() => {
-                    setFinish(id)
+                    setFinish(finish.slug)
                     setFeedback('')
                   }}
                 />
@@ -152,40 +230,36 @@ export default function ProductPurchase({ product }: ProductPurchaseProps) {
                 <span className={styles.swatch}>
                   <span
                     style={{
-                      backgroundColor: finishes[id].hex,
+                      backgroundColor: finish.hexColor,
                     }}
                   />
                 </span>
 
-                <span className={styles.finishName}>{finishes[id].name}</span>
+                <span className={styles.finishName}>{finish.name}</span>
               </label>
             ))}
           </div>
         </fieldset>
 
-        {(finishId !== product.defaultFinish || materialId !== product.defaultMaterial) && (
-          <p className={styles.notice}>
-            Gallery photographs may show a different configuration from your selection.
-          </p>
-        )}
-
-        {product.materials.length > 1 ? (
-          <fieldset className={styles.fieldset}>
+        {availableMaterials.length > 1 ? (
+          <fieldset className={styles.fieldset} disabled={isAdding}>
             <legend>Material</legend>
 
             <div className={styles.materials}>
-              {product.materials.map((id) => {
-                const material = materials[id]
+              {availableMaterials.map((material) => {
+                const variant = getMaterialVariant(material.slug)
+
+                if (!variant) return null
 
                 return (
-                  <label key={id} className={styles.materialOption}>
+                  <label key={material.id} className={styles.materialOption}>
                     <input
                       type="radio"
                       name={`${product.id}-material`}
-                      value={id}
-                      checked={materialId === id}
+                      value={material.slug}
+                      checked={materialId === material.slug}
                       onChange={() => {
-                        setMaterial(id)
+                        setMaterial(material.slug)
                         setFeedback('')
                       }}
                     />
@@ -194,9 +268,7 @@ export default function ProductPurchase({ product }: ProductPurchaseProps) {
                       <span>{material.name}</span>
 
                       <span className={styles.adjustment}>
-                        {material.priceAdjustment === 0
-                          ? 'Included'
-                          : `+${formatPrice(material.priceAdjustment)}`}
+                        {formatPrice(variant.price, variant.currency)}
                       </span>
                     </span>
                   </label>
@@ -207,8 +279,14 @@ export default function ProductPurchase({ product }: ProductPurchaseProps) {
         ) : (
           <div className={styles.fixedMaterial}>
             <span>Material</span>
-            <span>{materials[materialId].name}</span>
+            <span>{selectedVariant.material.name}</span>
           </div>
+        )}
+
+        {!selectedVariant.isPurchasable && (
+          <p className={styles.notice} role="status">
+            This configuration is currently out of stock.
+          </p>
         )}
 
         <div className={styles.quantityRow}>
@@ -218,13 +296,13 @@ export default function ProductPurchase({ product }: ProductPurchaseProps) {
             <button
               type="button"
               aria-label="Decrease quantity"
-              disabled={quantity <= 1 || !canAdd}
+              disabled={quantity <= 1 || isAdding}
               onClick={() => changeQuantity(quantity - 1)}
             >
               <Minus size={18} />
             </button>
 
-            <output aria-live="polite">{canAdd ? quantity : 0}</output>
+            <output aria-live="polite">{availableQuantity > 0 ? quantity : 0}</output>
 
             <button
               type="button"
@@ -246,12 +324,15 @@ export default function ProductPurchase({ product }: ProductPurchaseProps) {
         >
           <ShoppingBag size={19} strokeWidth={1.5} aria-hidden="true" />
 
-          {canAdd ? `Add to bag — ${formatPrice(totalPrice)}` : 'Maximum quantity reached'}
+          {getButtonLabel()}
         </button>
 
-        {product.configurable && (
+        {product.isConfigurable && (
           <div className={styles.studioLink}>
-            <ButtonLink to={`/studio?${configurationQuery}`} variant="secondary">
+            <ButtonLink
+              to={`/studio?product=${encodeURIComponent(product.slug)}&${configurationQuery}`}
+              variant="secondary"
+            >
               Customize in 3D
               <ArrowUpRight size={18} />
             </ButtonLink>
@@ -267,10 +348,12 @@ export default function ProductPurchase({ product }: ProductPurchaseProps) {
                 <span>{feedback}</span>
               </div>
 
-              <Link to="/bag">
-                View shopping bag
-                <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
+              {feedbackSuccess && (
+                <Link to="/bag">
+                  View shopping bag
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                </Link>
+              )}
             </>
           )}
         </div>
@@ -280,13 +363,13 @@ export default function ProductPurchase({ product }: ProductPurchaseProps) {
         createPortal(
           <div className={styles.mobileBar}>
             <div className={styles.mobileBarInfo}>
-              <strong>{canAdd ? formatPrice(totalPrice) : 'Limit reached'}</strong>
+              <strong>{money(totalPrice)}</strong>
 
               <span>
-                {canAdd ? quantity : 0} × {finishes[finishId].name}
+                {quantity} × {selectedVariant.finish.name}
               </span>
 
-              <span>{materials[materialId].name}</span>
+              <span>{selectedVariant.material.name}</span>
             </div>
 
             <button
@@ -296,12 +379,13 @@ export default function ProductPurchase({ product }: ProductPurchaseProps) {
               onClick={handleAddToBag}
             >
               <ShoppingBag size={17} aria-hidden="true" />
-              Add to bag
+
+              {isAdding ? 'Checking...' : 'Add to bag'}
             </button>
 
             {feedback && (
               <p className={styles.mobileFeedback}>
-                {feedback} <Link to="/bag">View bag</Link>
+                {feedback} {feedbackSuccess && <Link to="/bag">View bag</Link>}
               </p>
             )}
           </div>,

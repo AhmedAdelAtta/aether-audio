@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-import { getProductById } from '@/data/products'
 import type { BagItem, ProductConfiguration } from '@/types/bag'
 
 export const MAX_BAG_ITEM_QUANTITY = 99
@@ -24,12 +23,10 @@ export const useBagStore = create<BagState>()(
       items: [],
 
       addItem: (configuration, quantity = 1) => {
-        const product = getProductById(configuration.productId)
-
         if (
-          !product ||
-          !product.finishes.includes(configuration.finishId) ||
-          !product.materials.includes(configuration.materialId) ||
+          !configuration.productId.trim() ||
+          !configuration.finishId.trim() ||
+          !configuration.materialId.trim() ||
           !Number.isSafeInteger(quantity) ||
           quantity <= 0
         ) {
@@ -47,9 +44,9 @@ export const useBagStore = create<BagState>()(
 
           const nextQuantity = Math.min(currentQuantity + quantity, MAX_BAG_ITEM_QUANTITY)
 
-          addedQuantity = Math.max(0, nextQuantity - currentQuantity)
+          addedQuantity = nextQuantity - currentQuantity
 
-          if (addedQuantity === 0) {
+          if (addedQuantity <= 0) {
             return state
           }
 
@@ -110,6 +107,7 @@ export const useBagStore = create<BagState>()(
     {
       name: 'aether-shopping-bag',
       version: 1,
+
       partialize: (state) => ({
         items: state.items,
       }),

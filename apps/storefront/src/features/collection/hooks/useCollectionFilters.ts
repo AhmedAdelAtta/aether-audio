@@ -1,16 +1,27 @@
 import { useSearchParams } from 'react-router'
 
-import { products } from '@/data/products'
-import type { ProductId } from '@/types/product'
+import { isCollectionSort, MAX_COMPARE_PRODUCTS } from '../utils/collection'
 
-import {
-  isCollectionCategory,
-  isCollectionSort,
-  parseComparisonIds,
-  MAX_COMPARE_PRODUCTS,
-} from '../utils/collection'
+import type { CollectionSort } from '../utils/collection'
 
-import type { CollectionCategory, CollectionSort } from '../utils/collection'
+export interface DynamicCollectionFilters {
+  category: string
+  search: string
+  sort: CollectionSort
+}
+
+function parseComparisonSlugs(value: string | null): string[] {
+  if (!value) return []
+
+  return [
+    ...new Set(
+      value
+        .split(',')
+        .map((slug) => slug.trim())
+        .filter(Boolean),
+    ),
+  ].slice(0, MAX_COMPARE_PRODUCTS)
+}
 
 export default function useCollectionFilters() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -18,13 +29,13 @@ export default function useCollectionFilters() {
   const categoryParam = searchParams.get('category')
   const sortParam = searchParams.get('sort')
 
-  const category = isCollectionCategory(categoryParam) ? categoryParam : 'all'
+  const category = categoryParam || 'all'
 
   const sort = isCollectionSort(sortParam) ? sortParam : 'featured'
 
   const search = searchParams.get('search') ?? ''
 
-  const comparisonIds = parseComparisonIds(searchParams.get('compare'), products)
+  const comparisonIds = parseComparisonSlugs(searchParams.get('compare'))
 
   function updateParam(key: string, value: string, defaultValue = '', replace = false) {
     setSearchParams(
@@ -46,7 +57,7 @@ export default function useCollectionFilters() {
     )
   }
 
-  function setCategory(value: CollectionCategory) {
+  function setCategory(value: string) {
     updateParam('category', value, 'all')
   }
 
@@ -73,26 +84,23 @@ export default function useCollectionFilters() {
     )
   }
 
-  function toggleComparison(productId: ProductId) {
+  function toggleComparison(productSlug: string) {
     setSearchParams(
       (previous) => {
         const next = new URLSearchParams(previous)
 
-        const current = parseComparisonIds(next.get('compare'), products)
+        const current = parseComparisonSlugs(next.get('compare'))
 
-        if (current.includes(productId)) {
-          const remaining = current.filter((id) => id !== productId)
+        const updated = current.includes(productSlug)
+          ? current.filter((slug) => slug !== productSlug)
+          : current.length < MAX_COMPARE_PRODUCTS
+            ? [...current, productSlug]
+            : current
 
-          if (remaining.length) {
-            next.set('compare', remaining.join(','))
-          } else {
-            next.delete('compare')
-          }
-        } else if (
-          current.length < MAX_COMPARE_PRODUCTS &&
-          products.some((product) => product.id === productId)
-        ) {
-          next.set('compare', [...current, productId].join(','))
+        if (updated.length) {
+          next.set('compare', updated.join(','))
+        } else {
+          next.delete('compare')
         }
 
         return next
@@ -105,14 +113,16 @@ export default function useCollectionFilters() {
     updateParam('compare', '')
   }
 
+  const filters: DynamicCollectionFilters = {
+    category,
+    sort,
+    search,
+  }
+
   const hasActiveFilters = category !== 'all' || sort !== 'featured' || search !== ''
 
   return {
-    filters: {
-      category,
-      sort,
-      search,
-    },
+    filters,
     comparisonIds,
     hasActiveFilters,
     setCategory,

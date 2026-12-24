@@ -9,7 +9,11 @@ import { useBagStore } from '@/stores/useBagStore'
 
 import styles from './Header.module.css'
 
-export default function Header() {
+interface HeaderProps {
+  brandName: string
+}
+
+export default function Header({ brandName }: HeaderProps) {
   const location = useLocation()
 
   const menuId = useId()
@@ -41,7 +45,7 @@ export default function Header() {
       }}
     >
       <div className={`container ${styles.inner}`}>
-        <Link to="/" className={styles.logo} aria-label="AETHER home" onClick={closeMenu}>
+        <Link to="/" className={styles.logo} aria-label={`${brandName} home`} onClick={closeMenu}>
           <Wordmark />
         </Link>
 

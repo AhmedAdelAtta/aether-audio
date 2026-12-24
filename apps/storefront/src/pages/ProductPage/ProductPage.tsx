@@ -1,49 +1,47 @@
+import { useCallback } from 'react'
+
 import { ChevronRight, ArrowUpRight } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
-import { getProductBySlug, products } from '@/data/products'
+import type { CatalogueProductDetail, CatalogueSpecification } from '@aether/shared'
 
-import type { Product, ProductCategory } from '@/types/product'
+import { catalogueApi } from '@/services/catalogue'
+import { ApiError } from '@/services/api'
+
+import useCatalogueQuery from '@/hooks/useCatalogueQuery'
+import useCatalogueConfiguration from '@/hooks/useCatalogueConfiguration'
 
 import ProductGallery from '@/features/product/components/ProductGallery/ProductGallery'
+import ProductPurchase from '@/features/product/components/ProductPurchase/ProductPurchase'
 import ProductCard from '@/components/ui/ProductCard/ProductCard'
 import { ButtonLink } from '@/components/ui/Button/Button'
 import Reveal from '@/components/ui/Reveal/Reveal'
 
 import styles from './ProductPage.module.css'
-import ProductPurchase from '@/features/product/components/ProductPurchase/ProductPurchase'
 
-const categoryLabels: Record<ProductCategory, string> = {
-  wireless: 'Wireless headphones',
-  studio: 'Studio headphones',
-  earbuds: 'Wireless earbuds',
+function formatSpecification(specification: CatalogueSpecification): string {
+  if (specification.valueType === 'BOOLEAN') {
+    return specification.value ? 'Yes' : 'No'
+  }
+
+  return [String(specification.value), specification.unit].filter(Boolean).join(' ')
 }
 
-function ProductDetails({ product }: { product: Product }) {
-  const relatedProducts = products.filter((item) => item.id !== product.id)
+function ProductDetails({ product }: { product: CatalogueProductDetail }) {
+  const configuration = useCatalogueConfiguration(product)
 
-  const specifications = [
-    {
-      label: 'Battery life',
-      value: product.specifications.batteryLife,
+  const loadRelatedProducts = useCallback(
+    async (signal: AbortSignal) => {
+      const response = await catalogueApi.getProducts({ limit: 3 }, signal)
+
+      return response.data.filter((item) => item.id !== product.id).slice(0, 2)
     },
-    {
-      label: 'Connectivity',
-      value: product.specifications.connectivity,
-    },
-    {
-      label: 'Audio drivers',
-      value: product.specifications.driverSize,
-    },
-    {
-      label: 'Noise cancellation',
-      value: product.specifications.noiseCancellation ? 'Yes' : 'No',
-    },
-    {
-      label: 'Weight',
-      value: product.specifications.weight,
-    },
-  ]
+    [product.id],
+  )
+
+  const relatedQuery = useCatalogueQuery(`related:${product.slug}`, loadRelatedProducts)
+
+  const relatedProducts = relatedQuery.data ?? []
 
   return (
     <>
@@ -62,58 +60,63 @@ function ProductDetails({ product }: { product: Product }) {
           </nav>
 
           <div className={styles.layout}>
-            <ProductGallery productId={product.id} />
+            <ProductGallery product={product} finishId={configuration.finishId} />
 
             <Reveal className={styles.details}>
-              <p className={styles.category}>{categoryLabels[product.category]}</p>
+              <p className={styles.category}>{product.category.name}</p>
 
               <h1>{product.name}</h1>
 
-              <p className={styles.tagline}>{product.tagline}</p>
+              {product.tagline && <p className={styles.tagline}>{product.tagline}</p>}
 
-              <ProductPurchase product={product} />
+              <ProductPurchase product={product} configuration={configuration} />
             </Reveal>
           </div>
         </div>
       </section>
 
-      <section className={styles.specifications} aria-labelledby="specifications-title">
-        <div className={styles.container}>
-          <Reveal>
-            <h2 id="specifications-title">Engineered for sound.</h2>
-          </Reveal>
+      {product.specifications.length > 0 && (
+        <section className={styles.specifications} aria-labelledby="specifications-title">
+          <div className={styles.container}>
+            <Reveal>
+              <h2 id="specifications-title">Engineered for sound.</h2>
+            </Reveal>
 
-          <dl className={styles.specificationList}>
-            {specifications.map(({ label, value }) => (
-              <div key={label} className={styles.specification}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
+            <dl className={styles.specificationList}>
+              {product.specifications.map((specification) => (
+                <div key={specification.id} className={styles.specification}>
+                  <dt>{specification.label}</dt>
 
-      <section className={styles.related} aria-labelledby="related-products-title">
-        <div className={styles.container}>
-          <Reveal className={styles.relatedHeading}>
-            <h2 id="related-products-title">Explore the collection.</h2>
-
-            <ButtonLink to="/collection" variant="secondary">
-              View all products
-              <ArrowUpRight size={18} />
-            </ButtonLink>
-          </Reveal>
-
-          <div className={styles.relatedGrid}>
-            {relatedProducts.map((item, index) => (
-              <Reveal key={item.id} delay={index * 0.1}>
-                <ProductCard product={item} />
-              </Reveal>
-            ))}
+                  <dd>{formatSpecification(specification)}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
+
+      {relatedProducts.length > 0 && (
+        <section className={styles.related} aria-labelledby="related-products-title">
+          <div className={styles.container}>
+            <Reveal className={styles.relatedHeading}>
+              <h2 id="related-products-title">Explore the collection.</h2>
+
+              <ButtonLink to="/collection" variant="secondary">
+                View all products
+                <ArrowUpRight size={18} />
+              </ButtonLink>
+            </Reveal>
+
+            <div className={styles.relatedGrid}>
+              {relatedProducts.map((item, index) => (
+                <Reveal key={item.id} delay={index * 0.1}>
+                  <ProductCard product={item} />
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </>
   )
 }
@@ -121,9 +124,49 @@ function ProductDetails({ product }: { product: Product }) {
 export default function ProductPage() {
   const { slug } = useParams<{ slug: string }>()
 
-  const product = getProductBySlug(slug ?? '')
+  const loadProduct = useCallback(
+    async (signal: AbortSignal) => {
+      if (!slug) return null
 
-  if (!product) {
+      try {
+        return await catalogueApi.getProduct(slug, signal)
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) {
+          return null
+        }
+
+        throw error
+      }
+    },
+    [slug],
+  )
+
+  const query = useCatalogueQuery(`product:${slug ?? ''}`, loadProduct)
+
+  if (query.isLoading) {
+    return (
+      <section className={styles.notFound} role="status">
+        <h1>Loading product.</h1>
+        <p>Retrieving the latest product information.</p>
+      </section>
+    )
+  }
+
+  if (query.error) {
+    return (
+      <section className={styles.notFound} role="alert">
+        <h1>Unable to load product.</h1>
+
+        <p>{query.error}</p>
+
+        <button type="button" onClick={query.retry}>
+          Try again
+        </button>
+      </section>
+    )
+  }
+
+  if (!query.data) {
     return (
       <section className={styles.notFound}>
         <h1>Product not found.</h1>
@@ -138,5 +181,5 @@ export default function ProductPage() {
     )
   }
 
-  return <ProductDetails key={product.id} product={product} />
+  return <ProductDetails key={query.data.id} product={query.data} />
 }

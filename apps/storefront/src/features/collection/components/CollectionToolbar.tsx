@@ -1,35 +1,51 @@
 import { ChevronDown, Search, X } from 'lucide-react'
 
-import { collectionCategories, collectionSortOptions, isCollectionSort } from '../utils/collection'
+import type { CatalogueCategory } from '@aether/shared'
 
-import type { CollectionCategory, CollectionFilters, CollectionSort } from '../utils/collection'
+import { collectionSortOptions, isCollectionSort } from '../utils/collection'
+
+import type { CollectionSort } from '../utils/collection'
+
+import type { DynamicCollectionFilters } from '../hooks/useCollectionFilters'
 
 import styles from './CollectionToolbar.module.css'
 
 interface CollectionToolbarProps {
-  filters: CollectionFilters
+  categories: CatalogueCategory[]
+  filters: DynamicCollectionFilters
   productCount: number
+  isLoading: boolean
   hasActiveFilters: boolean
-  onCategoryChange: (value: CollectionCategory) => void
+  onCategoryChange: (value: string) => void
   onSearchChange: (value: string) => void
   onSortChange: (value: CollectionSort) => void
   onReset: () => void
 }
 
 export default function CollectionToolbar({
+  categories,
   filters,
   productCount,
+  isLoading,
   hasActiveFilters,
   onCategoryChange,
   onSearchChange,
   onSortChange,
   onReset,
 }: CollectionToolbarProps) {
+  const categoryOptions = [
+    { value: 'all', label: 'All products' },
+    ...categories.map((category) => ({
+      value: category.slug,
+      label: category.name,
+    })),
+  ]
+
   return (
     <div className={styles.toolbar}>
       <div className={styles.primary}>
         <div className={styles.categories} role="group" aria-label="Filter by product category">
-          {collectionCategories.map(({ value, label }) => (
+          {categoryOptions.map(({ value, label }) => (
             <button
               key={value}
               type="button"
@@ -69,7 +85,9 @@ export default function CollectionToolbar({
       <div className={styles.secondary}>
         <div className={styles.results}>
           <p role="status">
-            {productCount} {productCount === 1 ? 'product' : 'products'}
+            {isLoading
+              ? 'Loading products...'
+              : `${productCount} ${productCount === 1 ? 'product' : 'products'}`}
           </p>
 
           {hasActiveFilters && (

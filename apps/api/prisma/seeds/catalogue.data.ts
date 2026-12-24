@@ -101,7 +101,7 @@ export const products: ProductSeed[] = [
     slug: 'aether-one',
     code: 'ONE',
     category: 'wireless',
-    basePrice: 34900,
+    basePrice: 35900,
     isFeatured: true,
     isConfigurable: true,
     sortOrder: 1,
@@ -111,11 +111,11 @@ export const products: ProductSeed[] = [
     materials: [
       {
         slug: 'aluminium',
-        price: 34900,
+        price: 35900,
       },
       {
         slug: 'carbon-fibre',
-        price: 39900,
+        price: 40900,
       },
     ],
 
@@ -165,7 +165,7 @@ export const products: ProductSeed[] = [
     code: 'PRO',
     category: 'studio',
     basePrice: 49900,
-    isFeatured: false,
+    isFeatured: true,
     isConfigurable: false,
     sortOrder: 2,
 
@@ -217,7 +217,7 @@ export const products: ProductSeed[] = [
     code: 'AIR',
     category: 'earbuds',
     basePrice: 17900,
-    isFeatured: false,
+    isFeatured: true,
     isConfigurable: false,
     sortOrder: 3,
 

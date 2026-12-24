@@ -33,7 +33,8 @@
     "prebuild": "prisma generate",
     "prestart:dev": "prisma generate && npm run assets:sync --prefix ../..",
     "prisma:seed": "prisma db seed",
-    "admin:create": "tsx prisma/scripts/create-admin.ts"
+    "admin:create": "tsx prisma/scripts/create-admin.ts",
+    "admin:demo": "tsx prisma/scripts/create-demo-admin.ts"
   },
   "dependencies": {
     "@aether/shared": "^1.0.0",
@@ -59,6 +60,7 @@
     "@nestjs/testing": "^12.7.6",
     "@swc/core": "^1.16.32",
     "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",

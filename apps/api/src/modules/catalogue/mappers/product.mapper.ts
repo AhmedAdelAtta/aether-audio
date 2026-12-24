@@ -8,7 +8,6 @@ import type {
 import type { ProductSummaryRecord } from '../queries/product.select';
 
 import { mapCategorySummary } from './category.mapper';
-
 import { mapMedia } from './media.mapper';
 import { mapVariant } from './variant.mapper';
 
@@ -57,6 +56,11 @@ export function mapProductSummary(
 
   const maxPrice = prices.length > 0 ? Math.max(...prices) : product.basePrice;
 
+  const defaultVariant =
+    variants.find((variant) => variant.isDefault) ?? variants[0] ?? null;
+
+  const defaultVariantPrice = defaultVariant?.price ?? product.basePrice;
+
   return {
     id: product.id,
     name: product.name,
@@ -68,6 +72,7 @@ export function mapProductSummary(
     category: mapCategorySummary(product.category),
 
     basePrice: minPrice,
+    defaultVariantPrice,
     currency: product.currency,
 
     priceRange: {

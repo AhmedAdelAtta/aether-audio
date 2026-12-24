@@ -15,7 +15,6 @@ const KEY_LENGTH = 64;
 const MAX_MEMORY = 256 * 1024 * 1024;
 
 const HASH_VERSION = 'v1';
-
 const HASH_PREFIX = 'scrypt';
 
 function deriveKey(password: string, salt: Buffer): Promise<Buffer> {
@@ -50,15 +49,29 @@ export function isValidAdminPassword(password: string): boolean {
   );
 }
 
-export async function hashPassword(password: string): Promise<string> {
-  if (!isValidAdminPassword(password)) {
+function isAllowedPassword(
+  password: string,
+  allowDemoPassword: boolean,
+): boolean {
+  return (
+    isValidAdminPassword(password) ||
+    (allowDemoPassword &&
+      process.env.NODE_ENV === 'development' &&
+      password === '1234')
+  );
+}
+
+export async function hashPassword(
+  password: string,
+  allowDemoPassword = false,
+): Promise<string> {
+  if (!isAllowedPassword(password, allowDemoPassword)) {
     throw new Error(
       `Password must contain between ${MIN_ADMIN_PASSWORD_LENGTH} and ${MAX_ADMIN_PASSWORD_LENGTH} characters.`,
     );
   }
 
   const salt = randomBytes(SALT_LENGTH);
-
   const key = await deriveKey(password, salt);
 
   return [
@@ -72,8 +85,9 @@ export async function hashPassword(password: string): Promise<string> {
 export async function verifyPassword(
   password: string,
   storedHash: string,
+  allowDemoPassword = false,
 ): Promise<boolean> {
-  if (!isValidAdminPassword(password)) {
+  if (!isAllowedPassword(password, allowDemoPassword)) {
     return false;
   }
 
@@ -94,7 +108,6 @@ export async function verifyPassword(
   }
 
   const salt = Buffer.from(saltHex, 'hex');
-
   const storedKey = Buffer.from(keyHex, 'hex');
 
   const derivedKey = await deriveKey(password, salt);

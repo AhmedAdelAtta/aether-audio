@@ -4,27 +4,48 @@ import { motion, useMotionValue, useScroll, useSpring, useTransform } from 'moti
 
 import { ArrowDown, ArrowUpRight } from 'lucide-react'
 
+import type { CatalogueProductDetail, HomepageContent } from '@aether/shared'
+
 import { ButtonLink } from '@/components/ui/Button/Button'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 import { formatPrice } from '@/lib/format'
-import type { Product } from '@/types/product'
-
-import heroImage from '@/assets/images/aether-one-hero.png'
+import { resolveAssetUrl } from '@/services/api'
 
 import styles from './Hero.module.css'
 
 interface HeroProps {
-  product: Product
+  product: CatalogueProductDetail
+  content: HomepageContent
 }
-
-const headline = ['Sound,', 'without', 'limits.']
 
 const ease = [0.16, 1, 0.3, 1] as const
 
-export default function Hero({ product }: HeroProps) {
+export default function Hero({ product, content }: HeroProps) {
   const sectionRef = useRef<HTMLElement>(null)
 
   const reducedMotion = useReducedMotion()
+
+  const headline = [
+    {
+      id: 'line-1',
+      text: content.heroHeadlineLine1,
+      accent: false,
+    },
+    {
+      id: 'line-2',
+      text: content.heroHeadlineLine2,
+      accent: false,
+    },
+    {
+      id: 'line-3',
+      text: content.heroHeadlineLine3,
+      accent: true,
+    },
+  ].filter((line) => line.text.trim())
+
+  const heroImage = resolveAssetUrl(content.heroImageUrl)
+
+  const productPath = `/product/${encodeURIComponent(product.slug)}`
 
   const pointerX = useMotionValue(0)
   const pointerY = useMotionValue(0)
@@ -96,10 +117,11 @@ export default function Hero({ product }: HeroProps) {
           >
             <motion.img
               src={heroImage}
-              alt="AETHER ONE graphite headphones with satin metallic earcups"
+              alt={content.heroImageAlt}
               width={1672}
               height={941}
               className={styles.image}
+              loading="eager"
               fetchPriority="high"
               decoding="async"
               initial={reducedMotion ? false : { scale: 1.08 }}
@@ -128,15 +150,19 @@ export default function Hero({ product }: HeroProps) {
               ease,
             }}
           >
-            {product.name}
+            {content.heroEyebrow || product.name}
           </motion.p>
 
-          <h1 id="hero-heading" className={styles.headline} aria-label="Sound, without limits.">
+          <h1
+            id="hero-heading"
+            className={styles.headline}
+            aria-label={headline.map((line) => line.text).join(' ')}
+          >
             {headline.map((line, index) => (
-              <span key={line} className={styles.lineMask}>
+              <span key={line.id} className={styles.lineMask}>
                 <motion.span
                   aria-hidden="true"
-                  className={index === headline.length - 1 ? styles.accent : undefined}
+                  className={line.accent ? styles.accent : undefined}
                   initial={reducedMotion ? false : { y: '110%' }}
                   animate={{ y: '0%' }}
                   transition={{
@@ -145,7 +171,7 @@ export default function Hero({ product }: HeroProps) {
                     ease,
                   }}
                 >
-                  {line}
+                  {line.text}
                 </motion.span>
               </span>
             ))}
@@ -161,7 +187,7 @@ export default function Hero({ product }: HeroProps) {
               ease,
             }}
           >
-            Immersive sound. Adaptive noise cancellation. Uncompromising design.
+            {content.heroDescription}
           </motion.p>
 
           <motion.div
@@ -174,14 +200,21 @@ export default function Hero({ product }: HeroProps) {
               ease,
             }}
           >
-            <ButtonLink to={`/product/${product.slug}`} size="large">
-              Discover AETHER ONE
+            <ButtonLink to={productPath} size="large">
+              {content.heroPrimaryCta || `Discover ${product.name}`}
+
               <ArrowUpRight size={18} aria-hidden="true" />
             </ButtonLink>
 
-            <ButtonLink to="/studio" variant="secondary" size="large">
-              Customize
-            </ButtonLink>
+            {product.isConfigurable && (
+              <ButtonLink
+                to={`/studio?product=${encodeURIComponent(product.slug)}`}
+                variant="secondary"
+                size="large"
+              >
+                {content.heroSecondaryCta}
+              </ButtonLink>
+            )}
           </motion.div>
         </div>
 
@@ -196,15 +229,32 @@ export default function Hero({ product }: HeroProps) {
             delay: reducedMotion ? 0 : 0.9,
           }}
         >
-          <a href="#aether-performance" className={styles.scrollLink}>
+          <a
+            href="#aether-performance"
+            className={styles.scrollLink}
+            onClick={(event) => {
+              const target = document.getElementById(event.currentTarget.hash.slice(1))
+
+              if (!target) return
+
+              event.preventDefault()
+
+              target.scrollIntoView({
+                behavior: reducedMotion ? 'instant' : 'smooth',
+                block: 'start',
+              })
+            }}
+          >
             <span className={styles.scrollIcon}>
               <ArrowDown size={16} aria-hidden="true" />
             </span>
 
-            <span>Explore the technology</span>
+            <span>{content.performanceCta}</span>
           </a>
 
-          <span className={styles.price}>From {formatPrice(product.price)}</span>
+          <span className={styles.price}>
+            {formatPrice(product.defaultVariant?.price ?? product.basePrice, product.currency)}
+          </span>
         </motion.div>
       </div>
     </section>

@@ -6,7 +6,6 @@ import {
   ApiOkResponse,
   ApiBadRequestResponse,
   ApiNotFoundResponse,
-  ApiParam,
 } from '@nestjs/swagger';
 
 import type {
@@ -19,6 +18,7 @@ import type {
 } from '@aether/shared';
 
 import { ProductsService } from './products.service';
+
 import { ProductQueryDto } from '../dto/product-query.dto';
 import { SlugParamDto } from '../dto/slug-param.dto';
 
@@ -37,15 +37,14 @@ export class ProductsController {
 
   @Get()
   @ApiOperation({
-    summary: 'List published products',
-    description:
-      'Returns paginated products with search, filtering, sorting, pricing and availability information.',
+    summary: 'Retrieve paginated catalogue products',
   })
   @ApiOkResponse({
-    description: 'Returns product summaries and pagination metadata.',
+    description: 'Returns paginated products.',
+    schema: paginatedProductsSchema,
   })
   @ApiBadRequestResponse({
-    description: 'Invalid query parameters.',
+    description: 'Invalid product query parameters.',
   })
   findAll(
     @Query() query: ProductQueryDto,
@@ -55,20 +54,17 @@ export class ProductsController {
 
   @Get(':slug')
   @ApiOperation({
-    summary: 'Get complete product details',
-  })
-  @ApiParam({
-    name: 'slug',
-    example: 'aether-one',
+    summary: 'Retrieve product details by slug',
   })
   @ApiOkResponse({
     description: 'Returns complete product details.',
-  })
-  @ApiNotFoundResponse({
-    description: 'Product not found.',
+    schema: productDetailSchema,
   })
   @ApiBadRequestResponse({
     description: 'Invalid product slug.',
+  })
+  @ApiNotFoundResponse({
+    description: 'Product not found.',
   })
   findBySlug(@Param() params: SlugParamDto): Promise<CatalogueProductDetail> {
     return this.productsService.findBySlug(params.slug);
@@ -76,20 +72,17 @@ export class ProductsController {
 
   @Get(':slug/variants')
   @ApiOperation({
-    summary: 'List active product variants',
-  })
-  @ApiParam({
-    name: 'slug',
-    example: 'aether-one',
+    summary: 'Retrieve available product variants',
   })
   @ApiOkResponse({
     description: 'Returns product variants.',
-  })
-  @ApiNotFoundResponse({
-    description: 'Product not found.',
+    schema: variantsSchema,
   })
   @ApiBadRequestResponse({
     description: 'Invalid product slug.',
+  })
+  @ApiNotFoundResponse({
+    description: 'Product not found.',
   })
   findVariants(@Param() params: SlugParamDto): Promise<CatalogueVariant[]> {
     return this.productsService.findVariants(params.slug);
@@ -97,20 +90,17 @@ export class ProductsController {
 
   @Get(':slug/specifications')
   @ApiOperation({
-    summary: 'List product specifications',
-  })
-  @ApiParam({
-    name: 'slug',
-    example: 'aether-one',
+    summary: 'Retrieve product specifications',
   })
   @ApiOkResponse({
-    description: 'Returns typed technical specifications.',
-  })
-  @ApiNotFoundResponse({
-    description: 'Product not found.',
+    description: 'Returns typed product specifications.',
+    schema: specificationsSchema,
   })
   @ApiBadRequestResponse({
     description: 'Invalid product slug.',
+  })
+  @ApiNotFoundResponse({
+    description: 'Product not found.',
   })
   findSpecifications(
     @Param() params: SlugParamDto,
@@ -120,20 +110,17 @@ export class ProductsController {
 
   @Get(':slug/media')
   @ApiOperation({
-    summary: 'List product media',
-  })
-  @ApiParam({
-    name: 'slug',
-    example: 'aether-one',
+    summary: 'Retrieve product media',
   })
   @ApiOkResponse({
-    description: 'Returns product gallery and Studio media.',
-  })
-  @ApiNotFoundResponse({
-    description: 'Product not found.',
+    description: 'Returns product and Studio media.',
+    schema: mediaListSchema,
   })
   @ApiBadRequestResponse({
     description: 'Invalid product slug.',
+  })
+  @ApiNotFoundResponse({
+    description: 'Product not found.',
   })
   findMedia(@Param() params: SlugParamDto): Promise<CatalogueMedia[]> {
     return this.productsService.findMedia(params.slug);

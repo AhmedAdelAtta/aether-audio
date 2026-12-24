@@ -1,12 +1,11 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, ShoppingBag } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, ShoppingBag, LoaderCircle } from 'lucide-react'
 
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 
 import { Link } from 'react-router'
 
 import { ButtonLink } from '@/components/ui/Button/Button'
-import { getProductById } from '@/data/products'
-import { useBagStore } from '@/stores/useBagStore'
+import useResolvedBag from '@/hooks/useResolvedBag'
 
 import BagItemCard from '@/features/bag/components/BagItemCard/BagItemCard'
 import OrderSummary from '@/features/bag/components/OrderSummary/OrderSummary'
@@ -15,22 +14,13 @@ import { getBagTotals } from '@/features/bag/utils/bagTotals'
 import styles from './BagPage.module.css'
 
 export default function BagPage() {
-  const items = useBagStore((state) => state.items)
+  const { items, storedItems, isLoading, error, retry, hasUnavailableItems } = useResolvedBag()
+
   const reducedMotion = useReducedMotion()
 
   const totals = getBagTotals(items)
 
-  const hasItems = items.length > 0
-
-  const hasUnavailableItems = items.some((item) => {
-    const product = getProductById(item.productId)
-
-    return (
-      !product ||
-      !product.finishes.includes(item.finishId) ||
-      !product.materials.includes(item.materialId)
-    )
-  })
+  const hasItems = storedItems.length > 0
 
   return (
     <section className={styles.page}>
@@ -51,7 +41,7 @@ export default function BagPage() {
               Your <span>bag.</span>
             </h1>
 
-            {hasItems && (
+            {hasItems && !isLoading && !error && (
               <span className={styles.itemCount}>
                 {totals.quantity} {totals.quantity === 1 ? 'item' : 'items'}
               </span>
@@ -65,7 +55,23 @@ export default function BagPage() {
           )}
         </motion.header>
 
-        {hasItems ? (
+        {hasItems && isLoading ? (
+          <div className={styles.empty} role="status">
+            <LoaderCircle size={36} strokeWidth={1.5} />
+            <h2>Updating your bag.</h2>
+            <p>Checking current prices and availability.</p>
+          </div>
+        ) : hasItems && error ? (
+          <div className={styles.empty} role="alert">
+            <h2>Unable to load your bag.</h2>
+
+            <p>We couldn't verify the latest product prices. Your selections have been saved.</p>
+
+            <button type="button" className={styles.continueLink} onClick={retry}>
+              Try again
+            </button>
+          </div>
+        ) : hasItems ? (
           <div className={styles.layout}>
             <div className={styles.items}>
               <div className={styles.listHeader}>
@@ -97,21 +103,21 @@ export default function BagPage() {
             </div>
 
             <div className={styles.summaryWrapper}>
-              <OrderSummary
-                {...totals}
-                action={
-                  hasUnavailableItems ? (
-                    <p className={styles.warning} role="alert">
-                      Remove unavailable items before continuing.
-                    </p>
-                  ) : (
+              {hasUnavailableItems ? (
+                <p className={styles.warning} role="alert">
+                  Adjust or remove unavailable items before continuing.
+                </p>
+              ) : (
+                <OrderSummary
+                  {...totals}
+                  action={
                     <ButtonLink to="/checkout" variant="primary">
                       Continue to checkout
                       <ArrowRight size={18} />
                     </ButtonLink>
-                  )
-                }
-              />
+                  }
+                />
+              )}
             </div>
           </div>
         ) : (

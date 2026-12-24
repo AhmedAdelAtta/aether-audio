@@ -1,9 +1,19 @@
-import AudioLab from '@/features/technology/components/AudioLab/AudioLab'
+import { lazy } from 'react'
+
 import Reveal from '@/components/ui/Reveal/Reveal'
-import TechnologyStory from '@/features/technology/components/TechnologyStory/TechnologyStory'
-import SignalExplorer from '@/features/technology/components/SignalExplorer/SignalExplorer'
+import DeferredSection from '@/components/ui/DeferredSection/DeferredSection'
 
 import styles from './TechnologyPage.module.css'
+
+const AudioLab = lazy(() => import('@/features/technology/components/AudioLab/AudioLab'))
+
+const TechnologyStory = lazy(
+  () => import('@/features/technology/components/TechnologyStory/TechnologyStory'),
+)
+
+const SignalExplorer = lazy(
+  () => import('@/features/technology/components/SignalExplorer/SignalExplorer'),
+)
 
 export default function TechnologyPage() {
   return (
@@ -26,9 +36,17 @@ export default function TechnologyPage() {
       </section>
 
       <div className={styles.audioSection}>
-        <AudioLab />
-        <TechnologyStory />
-        <SignalExplorer />
+        <DeferredSection minHeight={850}>
+          <AudioLab />
+        </DeferredSection>
+
+        <DeferredSection minHeight={800}>
+          <TechnologyStory />
+        </DeferredSection>
+
+        <DeferredSection minHeight={700}>
+          <SignalExplorer />
+        </DeferredSection>
       </div>
     </>
   )

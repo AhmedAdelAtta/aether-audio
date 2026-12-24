@@ -1,6 +1,4 @@
-import { finishes, getProductById, materials } from '@/data/products'
-
-import type { BagItem } from '@/types/bag'
+import type { ResolvedBagItem } from '@/types/bag'
 
 import { getBagItemUnitPrice, getBagTotals } from '@/features/bag/utils/bagTotals'
 
@@ -76,7 +74,7 @@ export function isOrderReceipt(value: unknown): value is OrderReceipt {
 }
 
 export function createOrderReceipt(
-  items: BagItem[],
+  items: ResolvedBagItem[],
   deliveryMethod: DeliveryMethod,
 ): OrderReceipt | null {
   if (items.length === 0) return null
@@ -84,13 +82,12 @@ export function createOrderReceipt(
   const receiptItems: OrderReceiptItem[] = []
 
   for (const item of items) {
-    const product = getProductById(item.productId)
-
     if (
-      !product ||
-      !product.finishes.includes(item.finishId) ||
-      !product.materials.includes(item.materialId) ||
-      !isPositiveInteger(item.quantity)
+      !item.variantId ||
+      !item.isPurchasable ||
+      item.currency !== 'USD' ||
+      !isPositiveInteger(item.quantity) ||
+      !isNonNegativeInteger(item.unitPrice)
     ) {
       return null
     }
@@ -99,9 +96,9 @@ export function createOrderReceipt(
 
     receiptItems.push({
       id: item.id,
-      productName: product.name,
-      finishName: finishes[item.finishId].name,
-      materialName: materials[item.materialId].name,
+      productName: item.productName,
+      finishName: item.finishName,
+      materialName: item.materialName,
       quantity: item.quantity,
       unitPrice,
       lineTotal: unitPrice * item.quantity,

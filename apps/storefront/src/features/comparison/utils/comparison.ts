@@ -1,9 +1,12 @@
-import { finishes, materials } from '@/data/products'
+import type {
+  CatalogueProductSummary,
+  CatalogueProductDetail,
+  CatalogueSpecification,
+} from '@aether/shared'
+
 import { formatPrice } from '@/lib/format'
 
-import type { Product, ProductId, ProductCategory } from '@/types/product'
-
-import { parseComparisonIds, MIN_COMPARE_PRODUCTS } from '@/features/collection/utils/collection'
+import { MAX_COMPARE_PRODUCTS, MIN_COMPARE_PRODUCTS } from '@/features/collection/utils/collection'
 
 export interface ComparisonRow {
   id: string
@@ -12,98 +15,142 @@ export interface ComparisonRow {
   isDifferent: boolean
 }
 
-interface ComparisonDefinition {
-  id: string
-  label: string
-  getValue: (product: Product) => string
-}
+const EMPTY_VALUE = '—'
 
-const categoryLabels: Record<ProductCategory, string> = {
-  wireless: 'Wireless headphones',
-  studio: 'Studio headphones',
-  earbuds: 'Wireless earbuds',
-}
+export function resolveComparisonIds(
+  value: string | null,
+  products: CatalogueProductSummary[],
+): string[] {
+  const availableSlugs = products.map((product) => product.slug)
+  const available = new Set(availableSlugs)
 
-const comparisonDefinitions: ComparisonDefinition[] = [
-  {
-    id: 'price',
-    label: 'Starting price',
-    getValue: (product) => formatPrice(product.price),
-  },
-  {
-    id: 'category',
-    label: 'Product type',
-    getValue: (product) => categoryLabels[product.category],
-  },
-  {
-    id: 'battery',
-    label: 'Battery life',
-    getValue: (product) => product.specifications.batteryLife,
-  },
-  {
-    id: 'connectivity',
-    label: 'Connectivity',
-    getValue: (product) => product.specifications.connectivity,
-  },
-  {
-    id: 'drivers',
-    label: 'Audio drivers',
-    getValue: (product) => product.specifications.driverSize,
-  },
-  {
-    id: 'noise-cancellation',
-    label: 'Noise cancellation',
-    getValue: (product) => (product.specifications.noiseCancellation ? 'Yes' : 'No'),
-  },
-  {
-    id: 'weight',
-    label: 'Weight',
-    getValue: (product) => product.specifications.weight,
-  },
-  {
-    id: 'finishes',
-    label: 'Available finishes',
-    getValue: (product) => product.finishes.map((id) => finishes[id].name).join(', '),
-  },
-  {
-    id: 'materials',
-    label: 'Materials',
-    getValue: (product) => product.materials.map((id) => materials[id].name).join(', '),
-  },
-  {
-    id: 'customizable',
-    label: '3D customization',
-    getValue: (product) => (product.configurable ? 'Available' : 'Unavailable'),
-  },
-]
+  const requested = (value ?? '')
+    .split(',')
+    .map((slug) => slug.trim())
+    .filter((slug) => available.has(slug))
 
-export function resolveComparisonIds(value: string | null, products: Product[]): ProductId[] {
-  const validIds = parseComparisonIds(value, products)
+  const selected = [...new Set(requested)].slice(0, MAX_COMPARE_PRODUCTS)
 
-  if (validIds.length === 0) {
-    return products.map((product) => product.id)
+  if (selected.length === 0) {
+    return availableSlugs.slice(0, MAX_COMPARE_PRODUCTS)
   }
 
-  if (validIds.length < MIN_COMPARE_PRODUCTS) {
-    const additionalIds = products
-      .map((product) => product.id)
-      .filter((id) => !validIds.includes(id))
+  if (selected.length < MIN_COMPARE_PRODUCTS) {
+    const additional = availableSlugs.filter((slug) => !selected.includes(slug))
 
-    return [...validIds, ...additionalIds.slice(0, MIN_COMPARE_PRODUCTS - validIds.length)]
+    return [...selected, ...additional.slice(0, MIN_COMPARE_PRODUCTS - selected.length)]
   }
 
-  return validIds
+  return selected
 }
 
-export function getComparisonRows(products: Product[]): ComparisonRow[] {
-  return comparisonDefinitions.map(({ id, label, getValue }) => {
-    const values = products.map(getValue)
+function createRow(id: string, label: string, values: string[]): ComparisonRow {
+  return {
+    id,
+    label,
+    values,
+    isDifferent: new Set(values).size > 1,
+  }
+}
 
-    return {
-      id,
-      label,
-      values,
-      isDifferent: new Set(values).size > 1,
+function formatSpecification(specification: CatalogueSpecification): string {
+  if (specification.valueType === 'BOOLEAN') {
+    return specification.value ? 'Yes' : 'No'
+  }
+
+  const value = String(specification.value).trim()
+
+  if (!value) return EMPTY_VALUE
+
+  const unit = specification.unit?.trim()
+
+  if (!unit) return value
+
+  if (value.toLowerCase().endsWith(unit.toLowerCase())) {
+    return value
+  }
+
+  return `${value} ${unit}`
+}
+
+function formatNames(items: { name: string }[]): string {
+  const names = [...new Set(items.map((item) => item.name))].sort((a, b) => a.localeCompare(b))
+
+  return names.join(', ') || EMPTY_VALUE
+}
+
+export function getComparisonRows(products: CatalogueProductDetail[]): ComparisonRow[] {
+  if (products.length === 0) return []
+
+  const specificationDefinitions = new Map<string, CatalogueSpecification>()
+
+  for (const product of products) {
+    for (const specification of product.specifications) {
+      if (!specification.isComparable) continue
+
+      if (!specificationDefinitions.has(specification.key)) {
+        specificationDefinitions.set(specification.key, specification)
+      }
     }
-  })
+  }
+
+  const definitions = [...specificationDefinitions.values()].sort(
+    (a, b) => a.sortOrder - b.sortOrder || a.label.localeCompare(b.label),
+  )
+
+  const specificationRows = definitions.map((definition) =>
+    createRow(
+      `spec:${definition.key}`,
+      definition.label,
+      products.map((product) => {
+        const specification = product.specifications.find(
+          (item) => item.key === definition.key && item.isComparable,
+        )
+
+        return specification ? formatSpecification(specification) : EMPTY_VALUE
+      }),
+    ),
+  )
+
+  return [
+    createRow(
+      'price',
+      'Default configuration price',
+      products.map((product) => formatPrice(product.defaultVariantPrice, product.currency)),
+    ),
+
+    createRow(
+      'category',
+      'Product type',
+      products.map((product) => product.category.name),
+    ),
+
+    ...specificationRows,
+
+    createRow(
+      'finishes',
+      'Available finishes',
+      products.map((product) => formatNames(product.finishes)),
+    ),
+
+    createRow(
+      'materials',
+      'Materials',
+      products.map((product) => formatNames(product.materials)),
+    ),
+
+    createRow(
+      'customizable',
+      '3D customization',
+      products.map((product) =>
+        product.isConfigurable && product.modelAsset ? 'Available' : 'Unavailable',
+      ),
+    ),
+
+    createRow(
+      'availability',
+      'Availability',
+      products.map((product) => (product.isPurchasable ? 'Available to order' : 'Unavailable')),
+    ),
+  ]
 }

@@ -4,11 +4,13 @@ import { dirname, join, resolve } from 'node:path';
 
 import { fileURLToPath } from 'node:url';
 
+import { constants } from 'node:fs';
+
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 
 const apiDirectory = resolve(scriptDirectory, '..');
 
-const storefrontAssets = resolve(apiDirectory, '../storefront/src/assets');
+const seedAssets = join(apiDirectory, 'seed-assets');
 
 const storageDirectory = join(apiDirectory, 'storage');
 
@@ -50,7 +52,7 @@ const assets = [];
 for (const [product, images] of Object.entries(productImages)) {
   for (const image of images) {
     assets.push({
-      source: join(storefrontAssets, 'images', image),
+      source: join(seedAssets, 'images', image),
       destination: join(storageDirectory, 'products', product, image),
     });
   }
@@ -58,14 +60,14 @@ for (const [product, images] of Object.entries(productImages)) {
 
 for (const image of studioImages) {
   assets.push({
-    source: join(storefrontAssets, 'images', 'studio', image),
+    source: join(seedAssets, 'images', 'studio', image),
     destination: join(storageDirectory, 'studio', 'aether-one', image),
   });
 }
 
 assets.push(
   {
-    source: join(storefrontAssets, 'models', 'aether-one.glb'),
+    source: join(seedAssets, 'models', 'aether-one.glb'),
     destination: join(
       storageDirectory,
       'models',
@@ -74,7 +76,7 @@ assets.push(
     ),
   },
   {
-    source: join(storefrontAssets, 'hero.png'),
+    source: join(seedAssets, 'hero.png'),
     destination: join(storageDirectory, 'homepage', 'hero.png'),
   },
 );
@@ -98,7 +100,23 @@ async function syncAssets() {
   for (const asset of assets) {
     await mkdir(dirname(asset.destination), { recursive: true });
 
-    await copyFile(asset.source, asset.destination);
+    try {
+      await copyFile(asset.source, asset.destination, constants.COPYFILE_EXCL);
+    } catch (error) {
+      if (error?.code !== 'EEXIST') {
+        throw error;
+      }
+
+      console.log(
+        `Preserved: ${asset.destination.replace(`${storageDirectory}/`, '')}`,
+      );
+
+      const metadata = await stat(asset.destination);
+
+      totalBytes += metadata.size;
+
+      continue;
+    }
 
     const metadata = await stat(asset.destination);
 
@@ -112,7 +130,7 @@ async function syncAssets() {
   console.log('\nSynchronization summary:');
 
   console.table({
-    Assets: assets.length,
+    'Assets available': assets.length,
     'Total size (MB)': (totalBytes / 1024 / 1024).toFixed(2),
   });
 

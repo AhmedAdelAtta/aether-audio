@@ -1,36 +1,49 @@
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, ImageOff } from 'lucide-react'
 import { Link } from 'react-router'
 
-import { productMedia } from '@/data/productMedia'
+import type { CatalogueProductSummary } from '@aether/shared'
+
 import { formatPrice } from '@/lib/format'
-import type { Product, ProductCategory } from '@/types/product'
+import { resolveAssetUrl } from '@/services/api'
 
 import styles from './ProductCard.module.css'
 
-const categoryLabels: Record<ProductCategory, string> = {
-  wireless: 'Wireless headphones',
-  studio: 'Studio headphones',
-  earbuds: 'Wireless earbuds',
-}
-
 interface ProductCardProps {
-  product: Product
+  product: CatalogueProductSummary
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
-  const media = productMedia[product.id]
+  const imageUrl = resolveAssetUrl(product.primaryImage?.url)
+  const imageAlt = product.primaryImage?.altText ?? product.name
+
+  const price = formatPrice(product.defaultVariantPrice, product.currency)
+
+  const finishCount = product.finishes.length
 
   return (
     <article className={styles.card}>
-      <Link to={`/product/${product.slug}`} className={styles.link}>
+      <Link to={`/product/${encodeURIComponent(product.slug)}`} className={styles.link}>
         <div className={styles.media}>
-          <img
-            src={media.src}
-            alt={media.alt}
-            loading="lazy"
-            decoding="async"
-            className={styles.image}
-          />
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt={imageAlt}
+              loading="lazy"
+              decoding="async"
+              className={styles.image}
+            />
+          ) : (
+            <div
+              className={styles.image}
+              style={{
+                display: 'grid',
+                placeItems: 'center',
+              }}
+              aria-label="Product image unavailable"
+            >
+              <ImageOff size={40} strokeWidth={1} />
+            </div>
+          )}
 
           <span className={styles.arrow} aria-hidden="true">
             <ArrowUpRight size={20} strokeWidth={1.5} />
@@ -38,18 +51,19 @@ export default function ProductCard({ product }: ProductCardProps) {
         </div>
 
         <div className={styles.content}>
-          <p className={styles.category}>{categoryLabels[product.category]}</p>
+          <p className={styles.category}>{product.category.name}</p>
 
           <div className={styles.heading}>
             <h3>{product.name}</h3>
 
-            <span className={styles.price}>{formatPrice(product.price)}</span>
+            <span className={styles.price}>{price}</span>
           </div>
 
           <p className={styles.tagline}>{product.tagline}</p>
 
           <p className={styles.finishes}>
-            {product.finishes.length} {product.finishes.length === 1 ? 'finish' : 'finishes'}
+            {finishCount} {finishCount === 1 ? 'finish' : 'finishes'}
+            {!product.isPurchasable && ' · Out of stock'}
           </p>
         </div>
       </Link>

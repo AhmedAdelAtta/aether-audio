@@ -18,3 +18,8 @@ export * from './constants/catalogue'
 
 export type * from './contracts/auth'
 export * from './constants/auth'
+
+export type * from './contracts/storefront/homepage'
+export type * from './contracts/storefront/settings'
+
+export type * from './contracts/dashboard/overview'

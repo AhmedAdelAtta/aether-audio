@@ -1,13 +1,13 @@
 import { Link } from 'react-router'
 
-import { ArrowUpRight, ChevronDown, X } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, ImageOff, X } from 'lucide-react'
 
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 
-import { productMedia } from '@/data/productMedia'
+import type { CatalogueProductDetail, CatalogueProductSummary } from '@aether/shared'
+
+import { resolveAssetUrl } from '@/services/api'
 import { formatPrice } from '@/lib/format'
-
-import type { Product, ProductId } from '@/types/product'
 
 import type { ComparisonRow } from '../../utils/comparison'
 
@@ -16,11 +16,11 @@ import { MIN_COMPARE_PRODUCTS } from '@/features/collection/utils/collection'
 import styles from './ComparisonTable.module.css'
 
 interface ComparisonTableProps {
-  products: Product[]
-  availableProducts: Product[]
+  products: CatalogueProductDetail[]
+  availableProducts: CatalogueProductSummary[]
   rows: ComparisonRow[]
-  onReplace: (currentId: ProductId, nextId: ProductId) => void
-  onRemove: (productId: ProductId) => void
+  onReplace: (currentId: string, nextId: string) => void
+  onRemove: (productId: string) => void
 }
 
 export default function ComparisonTable({
@@ -59,19 +59,36 @@ export default function ComparisonTable({
                 <th key={product.id} scope="col" className={styles.productHeading}>
                   <div className={styles.product}>
                     <div className={styles.media}>
-                      <img
-                        src={productMedia[product.id].src}
-                        alt={productMedia[product.id].alt}
-                        loading="lazy"
-                        decoding="async"
-                      />
+                      {product.primaryImage?.url ? (
+                        <img
+                          src={resolveAssetUrl(product.primaryImage.url)}
+                          alt={product.primaryImage.altText || product.name}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        <div
+                          style={{
+                            display: 'grid',
+                            placeItems: 'center',
+                            width: '100%',
+                            height: '100%',
+                          }}
+                        >
+                          <ImageOff
+                            size={40}
+                            strokeWidth={1}
+                            aria-label="Product image unavailable"
+                          />
+                        </div>
+                      )}
 
                       {canRemove && (
                         <button
                           type="button"
                           className={styles.remove}
                           aria-label={`Remove ${product.name} from comparison`}
-                          onClick={() => onRemove(product.id)}
+                          onClick={() => onRemove(product.slug)}
                         >
                           <X size={17} strokeWidth={1.5} />
                         </button>
@@ -80,27 +97,29 @@ export default function ComparisonTable({
 
                     <h3>{product.name}</h3>
 
-                    <p className={styles.price}>From {formatPrice(product.price)}</p>
+                    <p className={styles.price}>
+                      {formatPrice(product.defaultVariantPrice, product.currency)}
+                    </p>
 
                     {availableProducts.length > 0 && (
                       <div className={styles.selectWrapper}>
                         <select
                           aria-label={`Replace ${product.name}`}
-                          value={product.id}
+                          value={product.slug}
                           onChange={(event) => {
                             const next = availableProducts.find(
-                              (item) => item.id === event.target.value,
+                              (item) => item.slug === event.target.value,
                             )
 
                             if (next) {
-                              onReplace(product.id, next.id)
+                              onReplace(product.slug, next.slug)
                             }
                           }}
                         >
-                          <option value={product.id}>{product.name}</option>
+                          <option value={product.slug}>{product.name}</option>
 
                           {availableProducts.map((available) => (
-                            <option key={available.id} value={available.id}>
+                            <option key={available.id} value={available.slug}>
                               {available.name}
                             </option>
                           ))}
@@ -110,7 +129,10 @@ export default function ComparisonTable({
                       </div>
                     )}
 
-                    <Link to={`/product/${product.slug}`} className={styles.productLink}>
+                    <Link
+                      to={`/product/${encodeURIComponent(product.slug)}`}
+                      className={styles.productLink}
+                    >
                       View product
                       <ArrowUpRight size={16} aria-hidden="true" />
                     </Link>
@@ -121,38 +143,35 @@ export default function ComparisonTable({
           </thead>
 
           <tbody>
-            <AnimatePresence initial={false}>
-              {rows.map((row) => (
-                <motion.tr
-                  key={row.id}
-                  className={row.isDifferent ? styles.different : styles.same}
-                  initial={reduceMotion ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{
-                    duration: reduceMotion ? 0 : 0.2,
-                  }}
-                >
-                  <th scope="row">
-                    <span className={styles.rowLabel}>
-                      {row.isDifferent && (
-                        <>
-                          <span className={styles.differenceMark} aria-hidden="true" />
+            {rows.map((row) => (
+              <motion.tr
+                key={row.id}
+                className={row.isDifferent ? styles.different : undefined}
+                initial={reduceMotion ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{
+                  duration: reduceMotion ? 0 : 0.2,
+                }}
+              >
+                <th scope="row">
+                  <span className={styles.rowLabel}>
+                    {row.isDifferent && (
+                      <>
+                        <span className={styles.differenceMark} aria-hidden="true" />
 
-                          <span className={styles.visuallyHidden}>Different specification:</span>
-                        </>
-                      )}
+                        <span className={styles.visuallyHidden}>Different specification:</span>
+                      </>
+                    )}
 
-                      {row.label}
-                    </span>
-                  </th>
+                    {row.label}
+                  </span>
+                </th>
 
-                  {row.values.map((value, index) => (
-                    <td key={products[index].id}>{value}</td>
-                  ))}
-                </motion.tr>
-              ))}
-            </AnimatePresence>
+                {products.map((product, index) => (
+                  <td key={product.id}>{row.values[index] ?? '—'}</td>
+                ))}
+              </motion.tr>
+            ))}
 
             {rows.length === 0 && (
               <tr>

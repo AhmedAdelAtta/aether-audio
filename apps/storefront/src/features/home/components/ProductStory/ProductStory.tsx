@@ -1,43 +1,46 @@
 import { useRef } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 
+import type { CatalogueProductDetail, HomepageContent } from '@aether/shared'
+
 import Reveal from '@/components/ui/Reveal/Reveal'
 import { ButtonLink } from '@/components/ui/Button/Button'
 
 import { gsap, useGSAP } from '@/lib/animation/gsap'
-
-import detailImage from '@/assets/images/aether-one-detail.png'
-import lifestyleImage from '@/assets/images/aether-one-lifestyle.png'
+import { resolveAssetUrl } from '@/services/api'
 
 import styles from './ProductStory.module.css'
 
-const chapters = [
-  {
-    id: 'craftsmanship',
-    label: 'Craftsmanship',
-    title: 'Every detail, considered.',
-    description:
-      'Satin-finished metal, carefully machined surfaces and soft memory-foam cushions. Designed to feel as refined as they sound.',
-    image: detailImage,
-    alt: 'Detailed view of the AETHER ONE metal housing and leather cushion',
-    link: '/technology#engineering',
-    linkLabel: 'Discover our engineering',
-  },
-  {
-    id: 'immersion',
-    label: 'Immersion',
-    title: 'Hear everything. Feel nothing else.',
-    description:
-      'Adaptive noise cancellation creates space for what matters. From busy journeys to quiet moments, listening becomes your own experience.',
-    image: lifestyleImage,
-    alt: 'A listener wearing AETHER ONE headphones in a modern interior',
-    link: '/product/aether-one',
-    linkLabel: 'Explore AETHER ONE',
-  },
-]
+interface ProductStoryProps {
+  product: CatalogueProductDetail
+  content: HomepageContent
+}
 
-export default function ProductStory() {
+export default function ProductStory({ product, content }: ProductStoryProps) {
   const sectionRef = useRef<HTMLElement>(null)
+
+  const chapters = [
+    {
+      id: 'craftsmanship',
+      label: content.craftsmanshipLabel,
+      title: content.craftsmanshipHeading,
+      description: content.craftsmanshipDescription,
+      image: resolveAssetUrl(content.craftsmanshipImageUrl),
+      alt: content.craftsmanshipImageAlt,
+      link: '/technology#engineering',
+      linkLabel: content.craftsmanshipCta,
+    },
+    {
+      id: 'immersion',
+      label: content.immersionLabel,
+      title: content.immersionHeading,
+      description: content.immersionDescription,
+      image: resolveAssetUrl(content.immersionImageUrl),
+      alt: content.immersionImageAlt,
+      link: `/product/${encodeURIComponent(product.slug)}`,
+      linkLabel: content.immersionCta || `Explore ${product.name}`,
+    },
+  ]
 
   useGSAP(
     () => {
@@ -99,9 +102,9 @@ export default function ProductStory() {
   )
 
   return (
-    <section ref={sectionRef} className={styles.section} aria-label="The AETHER ONE story">
+    <section ref={sectionRef} className={styles.section} aria-label={`The ${product.name} story`}>
       <div className={`container ${styles.layout}`}>
-        {/* Sticky desktop photograph */}
+        {/* Sticky desktop photographs */}
 
         <div className={styles.visual} aria-hidden="true">
           {chapters.map((chapter) => (
@@ -122,8 +125,6 @@ export default function ProductStory() {
         <div className={styles.chapters}>
           {chapters.map((chapter) => (
             <article key={chapter.id} data-story-chapter className={styles.chapter}>
-              {/* Mobile and reduced-motion image */}
-
               <div className={styles.mobileImage}>
                 <img src={chapter.image} alt={chapter.alt} loading="lazy" decoding="async" />
               </div>

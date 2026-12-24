@@ -15,11 +15,13 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 
 import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/modules/database/prisma.service';
 
 const prefix = '/api/v1/catalogue';
 
 describe('Catalogue API (e2e)', () => {
   let app: INestApplication<App>;
+  let prisma: PrismaService;
 
   beforeAll(async () => {
     const databaseUrl = process.env.DATABASE_URL;
@@ -58,6 +60,7 @@ describe('Catalogue API (e2e)', () => {
     );
 
     await app.init();
+    prisma = app.get(PrismaService);
   }, 30000);
 
   afterAll(async () => {
@@ -225,14 +228,37 @@ describe('Catalogue API (e2e)', () => {
     });
 
     it('filters featured products', async () => {
-      const response = await request(app.getHttpServer())
-        .get(`${prefix}/products`)
-        .query({ featured: true })
-        .expect(200);
+      const expected = await prisma.product.findMany({
+        where: {
+          status: 'ACTIVE',
+          publishedAt: { lte: new Date() },
+          category: { isActive: true },
+          isFeatured: true,
+        },
+        select: { slug: true },
+      });
 
-      expect(response.body.data).toHaveLength(1);
+      const slugs: string[] = [];
+      const limit = 100;
+      const pages = Math.max(1, Math.ceil(expected.length / limit));
 
-      expect(response.body.data[0].slug).toBe('aether-one');
+      for (let page = 1; page <= pages; page += 1) {
+        const response = await request(app.getHttpServer())
+          .get(`${prefix}/products`)
+          .query({ featured: true, page, limit })
+          .expect(200);
+
+        expect(response.body.meta.total).toBe(expected.length);
+        slugs.push(
+          ...response.body.data.map(
+            (product: { slug: string }) => product.slug,
+          ),
+        );
+      }
+
+      expect(slugs.sort()).toEqual(
+        expected.map((product) => product.slug).sort(),
+      );
     });
 
     it('filters products by immediate availability', async () => {
@@ -299,7 +325,29 @@ describe('Catalogue API (e2e)', () => {
         type: 'IMAGE',
       });
 
-      expect(response.body.modelAsset).toBeNull();
+      const model = await prisma.modelAsset.findFirst({
+        where: {
+          product: { slug: 'aether-one' },
+          isActive: true,
+          isConfiguratorReady: true,
+        },
+        select: {
+          id: true,
+          name: true,
+          version: true,
+          url: true,
+          mimeType: true,
+          fileSize: true,
+          checksum: true,
+          thumbnailUrl: true,
+        },
+      });
+
+      if (model) {
+        expect(response.body.modelAsset).toMatchObject(model);
+      } else {
+        expect(response.body.modelAsset).toBeNull();
+      }
     });
 
     it('returns product variants', async () => {
@@ -433,6 +481,15 @@ describe('Catalogue API (e2e)', () => {
     };
 
     it('calculates authoritative pricing', async () => {
+      const variant = await prisma.productVariant.findFirstOrThrow({
+        where: {
+          product: { slug: 'aether-one' },
+          finish: { slug: validConfiguration.finishSlug },
+          material: { slug: validConfiguration.materialSlug },
+        },
+        select: { price: true, product: { select: { currency: true } } },
+      });
+
       const response = await request(app.getHttpServer())
         .post(`${prefix}/products/aether-one/configure`)
         .send(validConfiguration)
@@ -441,14 +498,23 @@ describe('Catalogue API (e2e)', () => {
       expect(response.body).toMatchObject({
         productSlug: 'aether-one',
         quantity: 2,
-        unitPrice: 39900,
-        subtotal: 79800,
-        currency: 'USD',
+        unitPrice: variant.price,
+        subtotal: variant.price * validConfiguration.quantity,
+        currency: variant.product.currency,
         canPurchase: true,
       });
     });
 
     it('defaults to a quantity of one', async () => {
+      const variant = await prisma.productVariant.findFirstOrThrow({
+        where: {
+          product: { slug: 'aether-one' },
+          finish: { slug: 'obsidian' },
+          material: { slug: 'aluminium' },
+        },
+        select: { price: true },
+      });
+
       const response = await request(app.getHttpServer())
         .post(`${prefix}/products/aether-one/configure`)
         .send({
@@ -459,8 +525,8 @@ describe('Catalogue API (e2e)', () => {
 
       expect(response.body).toMatchObject({
         quantity: 1,
-        unitPrice: 34900,
-        subtotal: 34900,
+        unitPrice: variant.price,
+        subtotal: variant.price,
       });
     });
 

@@ -42,3 +42,26 @@ export interface AdminChangePasswordRequest {
 export interface AdminChangePasswordResponse {
   success: boolean
 }
+
+export interface AdministratorSessionSummary {
+  id: string
+  ipAddress: string | null
+  userAgent: string | null
+  createdAt: string
+  lastActivityAt: string
+  expiresAt: string
+  isCurrent: boolean
+}
+
+export interface AdminSessionsResponse {
+  sessions: AdministratorSessionSummary[]
+}
+
+export interface AdminRevokeSessionResponse {
+  success: boolean
+}
+
+export interface AdminRevokeOtherSessionsResponse {
+  success: boolean
+  revokedCount: number
+}

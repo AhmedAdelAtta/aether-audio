@@ -1,20 +1,14 @@
-import { getProductById, materials } from '@/data/products'
-import type { BagItem } from '@/types/bag'
+import type { BagItem, ResolvedBagItem } from '@/types/bag'
 
-export function getUnitPrice(item: BagItem): number {
-  const product = getProductById(item.productId)
-  const material = materials[item.materialId]
-
-  if (!product || !material) return 0
-
-  return product.price + material.priceAdjustment
+export function getUnitPrice(item: ResolvedBagItem): number {
+  return item.unitPrice
 }
 
-export function getLineTotal(item: BagItem): number {
+export function getLineTotal(item: ResolvedBagItem): number {
   return getUnitPrice(item) * item.quantity
 }
 
-export function getBagSubtotal(items: BagItem[]): number {
+export function getBagSubtotal(items: ResolvedBagItem[]): number {
   return items.reduce((total, item) => total + getLineTotal(item), 0)
 }
 

@@ -1,46 +1,51 @@
 import { useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 
-import { ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ImageOff, Maximize2, X } from 'lucide-react'
 
-import { useSearchParams } from 'react-router'
+import type { CatalogueProductDetail } from '@aether/shared'
 
-import { getProductById } from '@/data/products'
-import { productGalleries } from '@/data/productMedia'
-import { getProductFinishMedia } from '@/data/productFinishMedia'
-
-import type { FinishId, ProductId } from '@/types/product'
+import { resolveAssetUrl } from '@/services/api'
 
 import styles from './ProductGallery.module.css'
 
 interface ProductGalleryProps {
-  productId: ProductId
+  product: CatalogueProductDetail
+  finishId: string
 }
 
-interface ProductGalleryContentProps extends ProductGalleryProps {
-  finishId: FinishId
+interface GalleryImage {
+  id: string
+  src: string
+  alt: string
 }
 
-function ProductGalleryContent({ productId, finishId }: ProductGalleryContentProps) {
+function ProductGalleryContent({
+  images,
+  referenceNote,
+}: {
+  images: GalleryImage[]
+  referenceNote: string | null
+}) {
   const [activeIndex, setActiveIndex] = useState(0)
 
   const dialogRef = useRef<HTMLDialogElement>(null)
 
-  const originalImages = productGalleries[productId]
+  const currentIndex = Math.min(activeIndex, Math.max(0, images.length - 1))
 
-  const finishMedia = getProductFinishMedia(productId, finishId)
-
-  const images = [finishMedia, ...originalImages.slice(1)]
-
-  const activeImage = images[activeIndex]
+  const activeImage = images[currentIndex]
 
   const hasMultipleImages = images.length > 1
 
   function showPreviousImage() {
-    setActiveIndex((current) => (current - 1 + images.length) % images.length)
+    if (!hasMultipleImages) return
+
+    setActiveIndex((current) => (current + images.length - 1) % images.length)
   }
 
   function showNextImage() {
+    if (!hasMultipleImages) return
+
     setActiveIndex((current) => (current + 1) % images.length)
   }
 
@@ -66,16 +71,37 @@ function ProductGalleryContent({ productId, finishId }: ProductGalleryContentPro
     }
   }
 
+  if (!activeImage) {
+    return (
+      <div className={styles.gallery}>
+        <div className={styles.mainImage}>
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'grid',
+              placeContent: 'center',
+              justifyItems: 'center',
+              gap: 12,
+              color: '#777',
+            }}
+          >
+            <ImageOff size={36} strokeWidth={1.2} />
+            <span>No product images available</span>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className={styles.gallery}>
-      {/* Main product photograph */}
-
       <div className={styles.mainImage}>
         <img
-          key={activeImage.src}
+          key={activeImage.id}
           src={activeImage.src}
           alt={activeImage.alt}
-          className={styles.image}
+          className={styles.image} loading="eager" fetchPriority="high"
           decoding="async"
         />
 
@@ -100,7 +126,7 @@ function ProductGalleryContent({ productId, finishId }: ProductGalleryContentPro
             </button>
 
             <span className={styles.counter} aria-live="polite">
-              {activeIndex + 1} / {images.length}
+              {currentIndex + 1} / {images.length}
             </span>
 
             <button
@@ -115,20 +141,18 @@ function ProductGalleryContent({ productId, finishId }: ProductGalleryContentPro
         )}
       </div>
 
-      {/* Gallery thumbnails */}
-
       {hasMultipleImages && (
         <div className={styles.thumbnails} role="group" aria-label="Product gallery thumbnails">
           {images.map((image, index) => (
             <button
               type="button"
-              key={image.src}
+              key={image.id}
               className={[
                 styles.thumbnail,
-                index === activeIndex ? styles.activeThumbnail : '',
+                index === currentIndex ? styles.activeThumbnail : '',
               ].join(' ')}
               aria-label={`View ${image.alt}`}
-              aria-pressed={index === activeIndex}
+              aria-pressed={index === currentIndex}
               onClick={() => setActiveIndex(index)}
             >
               <img src={image.src} alt="" loading="lazy" decoding="async" />
@@ -137,13 +161,7 @@ function ProductGalleryContent({ productId, finishId }: ProductGalleryContentPro
         </div>
       )}
 
-      {/* Editorial photograph reference */}
-
-      {finishId !== 'obsidian' && hasMultipleImages && (
-        <p className={styles.referenceNote}>Detail and lifestyle photographs shown in Obsidian.</p>
-      )}
-
-      {/* Expanded image lightbox */}
+      {referenceNote && <p className={styles.referenceNote}>{referenceNote}</p>}
 
       <dialog
         ref={dialogRef}
@@ -167,11 +185,10 @@ function ProductGalleryContent({ productId, finishId }: ProductGalleryContentPro
           </button>
 
           <img
-            key={activeImage.src}
+            key={activeImage.id}
             src={activeImage.src}
             alt={activeImage.alt}
-            className={styles.lightboxImage}
-            loading="lazy"
+            className={styles.lightboxImage} loading="lazy"
             decoding="async"
           />
 
@@ -186,8 +203,8 @@ function ProductGalleryContent({ productId, finishId }: ProductGalleryContentPro
                 <ChevronLeft size={22} />
               </button>
 
-              <span className={styles.counter} aria-live="polite">
-                {activeIndex + 1} / {images.length}
+              <span className={styles.counter}>
+                {currentIndex + 1} / {images.length}
               </span>
 
               <button
@@ -206,23 +223,47 @@ function ProductGalleryContent({ productId, finishId }: ProductGalleryContentPro
   )
 }
 
-export default function ProductGallery({ productId }: ProductGalleryProps) {
-  const [searchParams] = useSearchParams()
+export default function ProductGallery({ product, finishId }: ProductGalleryProps) {
+  const media = product.media
+    .filter((item) => item.type === 'IMAGE' && item.purpose === 'PRODUCT')
+    .sort((first, second) => first.sortOrder - second.sortOrder)
 
-  const product = getProductById(productId)
+  const matchingImages = media.filter((item) => item.finishSlug === finishId)
 
-  if (!product) return null
+  const generalImages = media.filter((item) => !item.finishSlug)
 
-  const requestedFinish = searchParams.get('finish')
+  const primaryImage =
+    matchingImages.find((item) => item.isPrimary) ??
+    matchingImages[0] ??
+    generalImages.find((item) => item.isPrimary) ??
+    generalImages[0] ??
+    media.find((item) => item.isPrimary) ??
+    media[0] ??
+    null
 
-  const activeFinish =
-    product.finishes.find((finish) => finish === requestedFinish) ?? product.defaultFinish
+  const galleryMedia = [
+    ...(primaryImage ? [primaryImage] : []),
+    ...matchingImages,
+    ...generalImages,
+  ]
+
+  const uniqueMedia = Array.from(new Map(galleryMedia.map((item) => [item.id, item])).values())
+
+  const images = uniqueMedia.map((item) => ({
+    id: item.id,
+    src: resolveAssetUrl(item.url),
+    alt: item.altText ?? product.name,
+  }))
+
+  const referenceNote = uniqueMedia.some((item) => item.finishSlug && item.finishSlug !== finishId)
+    ? 'Some photographs show a different finish from your selection.'
+    : null
 
   return (
     <ProductGalleryContent
-      key={`${productId}:${activeFinish}`}
-      productId={productId}
-      finishId={activeFinish}
+      key={`${product.id}:${finishId}`}
+      images={images}
+      referenceNote={referenceNote}
     />
   )
 }

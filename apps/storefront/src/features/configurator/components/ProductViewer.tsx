@@ -1,14 +1,11 @@
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 
-import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
+import { ContactShadows, Environment, Html, Lightformer } from '@react-three/drei'
 
-import { Maximize2 } from 'lucide-react'
+import { Maximize2, Minimize2 } from 'lucide-react'
 
 import { useReducedMotion } from '@/hooks/useReducedMotion'
-import type { FinishId, MaterialId } from '@/types/product'
-
-import heroImage from '@/assets/images/aether-one-hero.png'
 
 import PremiumHeadphoneModel from '@/components/studio/PremiumHeadphoneModel'
 import SceneCamera, { type CameraRequest, type CameraView } from './SceneCamera'
@@ -16,8 +13,11 @@ import SceneCamera, { type CameraRequest, type CameraView } from './SceneCamera'
 import styles from './ProductViewer.module.css'
 
 interface ProductViewerProps {
-  finish: FinishId
-  material: MaterialId
+  modelUrl: string
+  finishColor: string
+  material: string
+  fallbackImage: string
+  fallbackAlt: string
   autoRotate?: boolean
   exploded?: boolean
   onInteraction?: () => void
@@ -33,13 +33,53 @@ const cameraViews: {
 ]
 
 export default function ProductViewer({
-  finish,
+  modelUrl,
+  finishColor,
   material,
+  fallbackImage,
+  fallbackAlt,
   autoRotate = false,
   exploded = false,
   onInteraction,
 }: ProductViewerProps) {
   const reducedMotion = useReducedMotion()
+
+  const viewerRef = useRef<HTMLDivElement>(null)
+
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [fullscreenError, setFullscreenError] = useState('')
+
+  const fullscreenSupported = Boolean(document.fullscreenEnabled)
+
+  useEffect(() => {
+    function handleFullscreenChange() {
+      setIsFullscreen(document.fullscreenElement === viewerRef.current)
+    }
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange)
+    }
+  }, [])
+
+  async function toggleFullscreen() {
+    const viewer = viewerRef.current
+
+    if (!viewer) return
+
+    setFullscreenError('')
+
+    try {
+      if (document.fullscreenElement === viewer) {
+        await document.exitFullscreen()
+      } else {
+        await viewer.requestFullscreen()
+      }
+    } catch {
+      setFullscreenError('Fullscreen is unavailable.')
+    }
+  }
 
   const [cameraRequest, setCameraRequest] = useState<CameraRequest>({
     view: 'perspective',
@@ -51,7 +91,7 @@ export default function ProductViewer({
   }
 
   return (
-    <div className={styles.viewer}>
+    <div ref={viewerRef} className={styles.viewer}>
       <Canvas
         dpr={[1, 1.5]}
         camera={{
@@ -61,7 +101,13 @@ export default function ProductViewer({
           far: 100,
         }}
         gl={{ antialias: true }}
-        fallback={<img className={styles.fallback} src={heroImage} alt="AETHER ONE in Obsidian" />}
+        fallback={
+          fallbackImage ? (
+            <img className={styles.fallback} src={fallbackImage} alt={fallbackAlt} />
+          ) : (
+            <p>3D rendering is unavailable on this device.</p>
+          )
+        }
       >
         <color attach="background" args={['#222326']} />
 
@@ -71,7 +117,21 @@ export default function ProductViewer({
 
         <directionalLight position={[-4, 2, 3]} intensity={1.1} color="#e4e9f2" />
 
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <Html center>
+              <div className={styles.modelLoader} role="status">
+                <span className={styles.modelLoaderBrand}>AETHER</span>
+
+                <div className={styles.modelLoaderTrack} aria-hidden="true">
+                  <span />
+                </div>
+
+                <span className={styles.modelLoaderLabel}>Loading 3D experience</span>
+              </div>
+            </Html>
+          }
+        >
           <Environment resolution={256} frames={1}>
             <Lightformer
               form="rect"
@@ -106,7 +166,12 @@ export default function ProductViewer({
             />
           </Environment>
 
-          <PremiumHeadphoneModel finish={finish} material={material} exploded={exploded} />
+          <PremiumHeadphoneModel
+            modelUrl={modelUrl}
+            finishColor={finishColor}
+            material={material}
+            exploded={exploded}
+          />
 
           <ContactShadows
             position={[0, -1.2, 0]}
@@ -140,17 +205,29 @@ export default function ProductViewer({
           </button>
         ))}
 
-        <button
-          type="button"
-          aria-label="Reset camera"
-          title="Reset camera"
-          onClick={() => changeView('perspective')}
-        >
-          <Maximize2 size={14} aria-hidden="true" />
-        </button>
+        {fullscreenSupported && (
+          <button
+            type="button"
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            aria-pressed={isFullscreen}
+            onClick={() => void toggleFullscreen()}
+          >
+            {isFullscreen ? (
+              <Minimize2 size={14} aria-hidden="true" />
+            ) : (
+              <Maximize2 size={14} aria-hidden="true" />
+            )}
+          </button>
+        )}
       </div>
 
       <div className={styles.instructions}>Drag to rotate · Scroll or pinch to zoom</div>
+      {fullscreenError && (
+        <p className={styles.fullscreenError} role="status">
+          {fullscreenError}
+        </p>
+      )}
     </div>
   )
 }

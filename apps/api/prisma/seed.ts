@@ -21,13 +21,18 @@ async function main(): Promise<void> {
     databaseUrl.hostname,
   );
 
-  if (
-    process.env.NODE_ENV !== 'development' ||
-    !isLocalDatabase ||
-    databaseUrl.pathname !== '/aether_audio'
-  ) {
+  const isLocalDevelopment =
+    process.env.NODE_ENV === 'development' &&
+    isLocalDatabase &&
+    databaseUrl.pathname === '/aether_audio';
+
+  const isProductionInitialization =
+    process.env.NODE_ENV === 'production' &&
+    process.env.ALLOW_PRODUCTION_SEED === 'true';
+
+  if (!isLocalDevelopment && !isProductionInitialization) {
     throw new Error(
-      'Development seeding is restricted to the local AETHER database.',
+      'Seeding requires the local development database or explicit production initialization approval.',
     );
   }
 

@@ -52,6 +52,8 @@ import {
 
 import { assertValidCsrfToken } from './security/csrf';
 
+import { adminSessionSchema } from './swagger/auth.schemas';
+
 @ApiTags('Admin - Authentication')
 @Controller('admin/auth')
 export class AuthController {
@@ -76,6 +78,7 @@ export class AuthController {
   @ApiOkResponse({
     description:
       'Returns the administrator profile, session expiration and CSRF token. The session token is delivered through an HttpOnly cookie.',
+    schema: adminSessionSchema,
   })
   @ApiBadRequestResponse({
     description: 'Invalid credentials format.',
@@ -123,6 +126,7 @@ export class AuthController {
   })
   @ApiOkResponse({
     description: 'Returns the authenticated administrator and CSRF token.',
+    schema: adminSessionSchema,
   })
   @ApiUnauthorizedResponse({
     description: 'Missing, invalid or expired session.',

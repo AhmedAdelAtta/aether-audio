@@ -1,6 +1,8 @@
 import { useId, useState } from 'react'
 import { motion } from 'motion/react'
 
+import type { HomepageContent } from '@aether/shared'
+
 import Reveal from '@/components/ui/Reveal/Reveal'
 import { useReducedMotion } from '@/hooks/useReducedMotion'
 
@@ -20,6 +22,10 @@ const waveform = Array.from(
 interface WaveformProps {
   filtered?: boolean
   intensity?: number
+}
+
+interface ListeningExperienceProps {
+  content: HomepageContent
 }
 
 function Waveform({ filtered = false, intensity = 0 }: WaveformProps) {
@@ -47,7 +53,7 @@ function Waveform({ filtered = false, intensity = 0 }: WaveformProps) {
   )
 }
 
-export default function ListeningExperience() {
+export default function ListeningExperience({ content }: ListeningExperienceProps) {
   const sliderId = useId()
 
   const [intensity, setIntensity] = useState(75)
@@ -57,19 +63,17 @@ export default function ListeningExperience() {
       <div className={`container ${styles.layout}`}>
         <div className={styles.content}>
           <Reveal>
-            <span className={styles.eyebrow}>Adaptive noise cancellation</span>
+            <span className={styles.eyebrow}>{content.listeningEyebrow}</span>
 
             <h2 id="listening-heading" className={styles.heading}>
-              Your world.
-              <span>Your volume.</span>
+              {content.listeningHeading}
+
+              <span>{content.listeningHighlight}</span>
             </h2>
           </Reveal>
 
           <Reveal delay={0.1}>
-            <p className={styles.description}>
-              Explore how adjusting the noise filter can change the listening experience, from
-              awareness to focused immersion.
-            </p>
+            <p className={styles.description}>{content.listeningDescription}</p>
           </Reveal>
 
           <Reveal delay={0.15}>

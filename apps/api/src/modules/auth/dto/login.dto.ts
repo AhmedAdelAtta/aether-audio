@@ -12,12 +12,18 @@ import type { AdminLoginRequest } from '@aether/shared';
 
 export class LoginDto implements AdminLoginRequest {
   @ApiProperty({
-    example: 'admin@aether.example',
+    example: 'admin',
     maxLength: MAX_ADMIN_EMAIL_LENGTH,
   })
-  @Transform(({ value }) =>
-    typeof value === 'string' ? value.trim().toLowerCase() : value,
-  )
+  @Transform(({ value }) => {
+    if (typeof value !== 'string') {
+      return value;
+    }
+
+    const normalized = value.trim().toLowerCase();
+
+    return normalized === 'admin' ? 'admin@aether.demo' : normalized;
+  })
   @IsEmail()
   @MaxLength(MAX_ADMIN_EMAIL_LENGTH)
   email!: string;

@@ -127,10 +127,11 @@ export class AuthService implements OnModuleInit {
       const passwordMatches = await verifyPassword(
         request.password,
         passwordHash,
+        administrator?.email === 'admin@aether.demo',
       );
 
       if (!administrator || !administrator.isActive || !passwordMatches) {
-        throw new UnauthorizedException('Invalid email or password.');
+        throw new UnauthorizedException('Invalid username or password.');
       }
 
       const sessionToken = createSecureToken();
@@ -155,7 +156,7 @@ export class AuthService implements OnModuleInit {
         });
 
         if (updated.count !== 1) {
-          throw new UnauthorizedException('Invalid email or password.');
+          throw new UnauthorizedException('Invalid username or password.');
         }
 
         await transaction.administratorSession.create({
@@ -333,6 +334,7 @@ export class AuthService implements OnModuleInit {
       const passwordMatches = await verifyPassword(
         request.currentPassword,
         administrator.passwordHash,
+        session.administrator.email === 'admin@aether.demo',
       );
 
       if (!passwordMatches) {

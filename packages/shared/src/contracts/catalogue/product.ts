@@ -27,6 +27,7 @@ export interface CatalogueProductSummary {
   category: CatalogueCategorySummary
 
   basePrice: number
+  defaultVariantPrice: number
   currency: string
   priceRange: CataloguePriceRange
 

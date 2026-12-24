@@ -15,13 +15,10 @@ import {
 } from 'three'
 import type { Group, Object3D } from 'three'
 
-import modelUrl from '@/assets/models/aether-one.glb?url'
-import { finishes } from '@/data/products'
-import type { FinishId, MaterialId } from '@/types/product'
-
 interface PremiumHeadphoneModelProps {
-  finish: FinishId
-  material: MaterialId
+  modelUrl: string
+  finishColor: string
+  material: string
   exploded?: boolean
   scale?: number
 }
@@ -158,7 +155,8 @@ function refreshMaterial(material: MeshStandardMaterial) {
 }
 
 export default function PremiumHeadphoneModel({
-  finish,
+  modelUrl,
+  finishColor,
   material,
   exploded = false,
   scale = 1,
@@ -202,7 +200,7 @@ export default function PremiumHeadphoneModel({
 
     if (!instance) return
 
-    const color = finishes[finish].hex
+    const color = finishColor
     const isCarbon = material === 'carbon-fibre'
 
     instance.finishTarget.set(color)
@@ -239,7 +237,7 @@ export default function PremiumHeadphoneModel({
     }
 
     appearanceInitializedRef.current = true
-  }, [scene, finish, material])
+  }, [scene, finishColor, material])
 
   useFrame((_, delta) => {
     const instance = modelRef.current
